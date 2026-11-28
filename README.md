@@ -11,21 +11,27 @@ and an IVR mock for didis without smartphones.
 - **Payment and payout:** a TEST MODE payment link, a payout split exact to the paisa, approval by the leader + 2 members, and every didi hears her statement.
 - **Records:** a hash-chained audit log and an agent trace screen show every step.
 
-## Run it (Windows)
+## Run it: one command (Docker)
 
+```bash
+docker compose up --build
+```
+Open **http://localhost:8000** (port 8000, mapped in `docker-compose.yml`).
+
+- No keys and no `.env` file are needed. The app starts, loads the demo group (12 didis, a buyer, 3 past orders) and shows the leader home screen.
+- Features that need a key show it as **not configured** (top bar and Settings → Run live check) and use the fallback listed below.
+- To add keys, copy `.env.example` to `.env`, fill in what you have, and run `docker compose up --build` again.
+- API docs: http://localhost:8000/docs
+
+### Without Docker (Windows)
 ```powershell
 powershell -ExecutionPolicy Bypass -File .\start.ps1
 ```
-Open **http://localhost:8000**. The first run sets everything up and loads the demo data.
-API docs are at http://localhost:8000/docs.
-
-Manual run, in two terminals:
+For development, use two terminals:
 ```powershell
 cd backend; .\.venv\Scripts\python.exe -m uvicorn app.main:app --port 8000   # API + built dashboard
 cd web; npm run dev                                                           # live-reload dashboard on :5173
 ```
-
-Docker (PostgreSQL): `docker compose up --build`, then open http://localhost:8000.
 
 ## Keys (`.env`)
 Every key is optional. With none, the app still runs fully on the simulator.
