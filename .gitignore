@@ -1,0 +1,15 @@
+.env
+data/
+**/.venv/
+**/__pycache__/
+*.pyc
+.pytest_cache/
+web/node_modules/
+web/dist/
+*.egg-info/
+.DS_Store
+
+# private documents (not part of the build)
+Tech4Bharat*.pdf
+Didi_Saathi_Project_Details.pdf
+

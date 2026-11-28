@@ -1,0 +1,226 @@
+"""End-to-end agent flows on the simulator, with time-warp and the demo autopilot."""
+import pytest
+from sqlalchemy import func, select
+
+from app import audit, scheduler
+from app.agent import events
+from app.agent.tools import approvals, common
+from app.agent.tools.approvals import ApprovalRequired
+from app.agent.tools.domain_tools import send_payout
+from app.db import session as dbs
+from app.db.models import (Allocation, Approval, Message, Order, Payment, PayoutLine, ProgressEvent, QcCheck,
+                           TraceEvent)
+from tests.helpers import buyer, fresh, member, open_ask, outbox, pending_approval, say, the_order
+
+
+def warp(hours: float):
+    return scheduler.time_warp(hours)
+
+
+def start_order_to_production():
+    with dbs.session_scope() as s:
+        b, kiran = buyer(s), member(s, "Kiran Devi")
+        bkey, lkey = f"buyer:{b.id}", f"member:{kiran.id}"
+    say(bkey, "500 कपड़े के थैले चाहिए, 10 दिन में")
+    with dbs.session_scope() as s:
+        o = the_order(s)
+        assert o.qty == 500 and o.stage == "quoting"
+        assert o.costing["price_paise"] == 7400 and o.costing["old_below_cost"]
+        assert pending_approval(s, o.id, "quote")
+        txt = outbox(s, kiran.id)[-1].text
+        assert "₹74" in txt and "घाटे" in txt
+    say(lkey, "हाँ")
+    with dbs.session_scope() as s:
+        assert open_ask(s, b.id, "buyer_quote") is not None
+    say(bkey, "हाँ ठीक है")
+    with dbs.session_scope() as s:
+        o = the_order(s)
+        assert o.stage == "allocating" and o.substage == "capacity_check"
+    warp(0.05)  # autopilot capacity replies
+    with dbs.session_scope() as s:
+        o = the_order(s)
+        assert o.substage == "awaiting_split_approval", o.substage
+        apr = pending_approval(s, o.id, "split")
+        assert sum(l["qty"] for l in apr.payload["lines"]) == 500
+    say(lkey, "हाँ")
+    with dbs.session_scope() as s:
+        o = the_order(s)
+        assert o.substage == "awaiting_accepts"
+        assert len(common.allocations(s, o.id, ("offered",))) == 12
+    warp(0.05)  # autopilot accepts
+    with dbs.session_scope() as s:
+        o = the_order(s)
+        assert o.stage == "in_production", (o.stage, o.substage)
+        return o.id, bkey, lkey
+
+
+def test_full_lifecycle_with_recovery_qc_and_quorum_payout():
+    fresh()
+    order_id, bkey, lkey = start_order_to_production()
+
+    warp(24 * 4)  # Sunita falls sick on day 3; her pieces are offered and accepted
+    with dbs.session_scope() as s:
+        o = s.get(Order, order_id)
+        sunita = member(s, "Sunita")
+        a = common.allocation_for(s, o.id, sunita.id)
+        assert a.qty_assigned == a.qty_done, "Sunita's remaining pieces were released"
+        pools = (o.plan or {}).get("pools") or {}
+        assert pools and all(not p["pending"] for p in pools.values())
+        taken = sum(sum(p["accepted"].values()) for p in pools.values())
+        assert taken > 0
+        allocs = common.allocations(s, o.id)
+        assert sum(x.qty_assigned for x in allocs) == 500
+        kiran = member(s, "Kiran Devi")
+        assert any("काम नहीं कर पाएँगी" in m.text for m in outbox(s, kiran.id)), "leader is told"
+
+    warp(24 * 2.2)  # Pooja's loose-handle photo on day 6 -> flag -> leader decides
+    with dbs.session_scope() as s:
+        o = s.get(Order, order_id)
+        pooja, kiran = member(s, "Pooja"), member(s, "Kiran Devi")
+        qc = s.execute(select(QcCheck).where(QcCheck.member_id == pooja.id)).scalars().first()
+        assert qc is not None and qc.verdict == "flag" and qc.source == "simulated"
+        assert open_ask(s, kiran.id, "qc_decision") is not None
+    say(lkey, "हाँ")  # yes, rework it
+    with dbs.session_scope() as s:
+        assert s.get(QcCheck, qc.id).leader_decision == "rework"
+        assert common.allocation_for(s, order_id, pooja.id).rework_pending
+
+    warp(24 * 4)  # everyone finishes; leader is asked to dispatch
+    with dbs.session_scope() as s:
+        o = s.get(Order, order_id)
+        assert o.substage == "awaiting_dispatch_confirm", (o.stage, o.substage)
+    say(lkey, "हाँ")
+    with dbs.session_scope() as s:
+        o = s.get(Order, order_id)
+        assert o.stage == "awaiting_payment" and o.invoice_url and o.accepted_total == 500
+        pay = s.execute(select(Payment).where(Payment.order_id == o.id)).scalars().one()
+        assert pay.amount_paise == 3_700_000 and pay.simulated
+        pid = pay.id
+    assert events.dispatch({"type": "payment_paid", "order_id": order_id, "payment_id": pid})["ok"]
+
+    with dbs.session_scope() as s:
+        o = s.get(Order, order_id)
+        assert o.stage == "payout"
+        apr = pending_approval(s, o.id, "payout")
+        assert apr.payload["L"] == 1_415_000
+        assert sum(l["amount_paise"] for l in apr.payload["lines"]) == 1_415_000
+        reena, meena = member(s, "Reena"), member(s, "Meena")
+        assert s.execute(select(func.count()).select_from(PayoutLine).where(PayoutLine.order_id == o.id)).scalar() == 0
+    say(lkey, "हाँ")
+    say(f"member:{reena.id}", "हाँ")
+    with dbs.session_scope() as s:
+        assert s.get(Order, order_id).stage == "payout", "still blocked: 1 of 2 members"
+        assert s.execute(select(func.count()).select_from(PayoutLine).where(PayoutLine.order_id == order_id)).scalar() == 0
+    say(f"member:{meena.id}", "हाँ जी")
+    with dbs.session_scope() as s:
+        o = s.get(Order, order_id)
+        assert o.stage == "closed"
+        lines = s.execute(select(PayoutLine).where(PayoutLine.order_id == o.id, PayoutLine.kind == "member")).scalars().all()
+        assert sum(l.amount_paise for l in lines) == 1_415_000
+        assert all(l.txn_ref.startswith("SIMULATED") for l in lines)
+        sunita = member(s, "Sunita")
+        assert any("SIMULATED PAYOUT" in m.text for m in outbox(s, sunita.id))
+        assert audit.verify(s)["ok"]
+        assert s.execute(select(func.count()).select_from(TraceEvent).where(TraceEvent.order_id == o.id,
+                                                                             TraceEvent.status == "error")).scalar() == 0
+
+
+def test_send_payout_without_approval_is_refused():
+    fresh()
+    order_id, _, _ = start_order_to_production()
+    from app.agent.runtime import use
+
+    with dbs.session_scope() as s, use(s, order_id):
+        o = s.get(Order, order_id)
+        with pytest.raises(ApprovalRequired):
+            send_payout(s, o, member(s, "Reena"), amount_paise=100, pieces=1)
+
+
+def test_decline_reoffers_pieces_and_duplicate_webhook_not_double_counted():
+    fresh()
+    with dbs.session_scope() as s:
+        for m in s.execute(select(Allocation)).scalars():
+            pass
+        shobha = member(s, "Shobha")
+        shobha.autopilot = False
+        sid = shobha.id
+    order_id, bkey, lkey = None, None, None
+    with dbs.session_scope() as s:
+        b, kiran = buyer(s), member(s, "Kiran Devi")
+        bkey, lkey = f"buyer:{b.id}", f"member:{kiran.id}"
+    say(bkey, "200 थैले चाहिए 10 दिन में")
+    say(lkey, "हाँ")
+    say(bkey, "हाँ")
+    warp(0.05)
+    say(f"member:{sid}", "रोज़ 8")
+    warp(0.05)
+    say(lkey, "हाँ")
+    say(f"member:{sid}", "इस बार नहीं हो पाएगा")
+    warp(0.05)
+    with dbs.session_scope() as s:
+        o = the_order(s)
+        a = s.execute(select(Allocation).where(Allocation.order_id == o.id, Allocation.member_id == sid)).scalars().one()
+        assert a.status == "declined" and a.qty_assigned == 0
+        assert sum(x.qty_assigned for x in common.allocations(s, o.id)) == 200
+        assert o.stage == "in_production"
+        order_id = o.id
+        reena = member(s, "Reena")
+        rid = reena.id
+    say(f"member:{rid}", "आज 5 थैले बने", external_id="wa:dup-1")
+    with dbs.session_scope() as s:
+        m = Message(direction="in", channel="whatsapp", party_type="member", member_id=rid, text="आज 5 थैले बने",
+                    external_id="wa:dup-1")
+        s.add(m)
+        with pytest.raises(Exception):
+            s.flush()  # unique external_id: the duplicate delivery is rejected at the door
+        s.rollback()
+    with dbs.session_scope() as s:
+        a = common.allocation_for(s, order_id, rid)
+        assert a.qty_done == 5
+
+
+def test_low_confidence_number_is_read_back_and_unknown_text_goes_to_leader():
+    fresh()
+    order_id, bkey, lkey = start_order_to_production()
+    with dbs.session_scope() as s:
+        rid = member(s, "Reena").id
+        kid = member(s, "Kiran Devi").id
+    say(f"member:{rid}", "आज 12 या 13 थैले बने")
+    with dbs.session_scope() as s:
+        ask = open_ask(s, rid, "confirm_qty")
+        assert ask is not None and ask.payload["qty"] == 12
+        assert common.allocation_for(s, order_id, rid).qty_done == 0
+    say(f"member:{rid}", "हाँ")
+    with dbs.session_scope() as s:
+        assert common.allocation_for(s, order_id, rid).qty_done == 12
+    say(f"member:{rid}", "कल बाज़ार जाना है, मेरी सास भी आ रही हैं")
+    with dbs.session_scope() as s:
+        assert "रीना दीदी का संदेश" in outbox(s, kid)[-1].text
+
+
+def test_extension_when_deadline_at_risk_and_buyer_never_sees_member_names():
+    fresh()
+    order_id, bkey, lkey = start_order_to_production()
+    with dbs.session_scope() as s:
+        names = [m.name for m in common.active_members(s, the_order(s).group_id)]
+    # half the group falls sick at once: nobody has enough spare capacity
+    for en in ["Sunita", "Reena", "Meena", "Lalita", "Mamta", "Anita", "Savita", "Pooja"]:
+        with dbs.session_scope() as s:
+            mid = member(s, en).id
+        say(f"member:{mid}", "बुखार है, 9 दिन नहीं कर पाऊँगी")
+    warp(0.1)
+    with dbs.session_scope() as s:
+        o = s.get(Order, order_id)
+        apr = pending_approval(s, o.id, "extension")
+        assert apr is not None and apr.payload["extra_days"] >= 1
+        assert open_ask(s, buyer(s).id, "extension_buyer") is None, "not sent before the leader approves"
+    say(lkey, "हाँ")
+    with dbs.session_scope() as s:
+        b = buyer(s)
+        assert open_ask(s, b.id, "extension_buyer") is not None
+        for msg in outbox(s, b.id):
+            assert not any(n in msg.text for n in names), msg.text
+    say(bkey, "हाँ")
+    with dbs.session_scope() as s:
+        o = s.get(Order, order_id)
+        assert o.deadline > o.original_deadline

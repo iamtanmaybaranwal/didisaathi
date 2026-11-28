@@ -1,0 +1,8 @@
+{
+  "about": "Demo events replayed by time-warp, relative to the day production starts. All names are fictional.",
+  "events": [
+    {"day": 3, "hour": 10, "member": "Sunita", "text": "तबियत ख़राब है, 3 दिन नहीं कर पाऊँगी"},
+    {"day": 4, "hour": 12, "member": "Meena", "photo": "bag_good.png"},
+    {"day": 6, "hour": 12, "member": "Pooja", "photo": "bag_loose_handle.png"}
+  ]
+}

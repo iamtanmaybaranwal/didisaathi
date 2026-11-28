@@ -1,0 +1,36 @@
+# One command:  docker compose up --build      then open http://localhost:8000
+# Starts without any keys or .env file. Keys are optional; if a .env file exists next to this file,
+# its values are picked up (see .env.example). Missing keys show as "not configured" in Settings.
+services:
+  app:
+    build: .
+    ports:
+      - "8000:8000"
+    environment:
+      DATA_DIR: /data
+      DEMO_MODE: ${DEMO_MODE:-true}
+      AUTOPILOT: ${AUTOPILOT:-true}
+      PUBLIC_BASE_URL: ${PUBLIC_BASE_URL:-http://localhost:8000}
+      GEMINI_API_KEY: ${GEMINI_API_KEY:-}
+      GEMINI_MODEL: ${GEMINI_MODEL:-gemini-flash-latest}
+      GEMINI_FAST_MODEL: ${GEMINI_FAST_MODEL:-gemini-flash-lite-latest}
+      SARVAM_API_KEY: ${SARVAM_API_KEY:-}
+      SARVAM_STT_MODEL: ${SARVAM_STT_MODEL:-saaras:v3}
+      SARVAM_TTS_MODEL: ${SARVAM_TTS_MODEL:-bulbul:v3}
+      SARVAM_SPEAKER: ${SARVAM_SPEAKER:-priya}
+      WHATSAPP_TOKEN: ${WHATSAPP_TOKEN:-}
+      WHATSAPP_PHONE_NUMBER_ID: ${WHATSAPP_PHONE_NUMBER_ID:-}
+      WHATSAPP_VERIFY_TOKEN: ${WHATSAPP_VERIFY_TOKEN:-didisaathi}
+      WHATSAPP_APP_SECRET: ${WHATSAPP_APP_SECRET:-}
+      DEMO_LEADER_PHONE: ${DEMO_LEADER_PHONE:-}
+      DEMO_BUYER_PHONE: ${DEMO_BUYER_PHONE:-}
+      DEMO_MEMBER_PHONE: ${DEMO_MEMBER_PHONE:-}
+      RAZORPAY_KEY_ID: ${RAZORPAY_KEY_ID:-}
+      RAZORPAY_KEY_SECRET: ${RAZORPAY_KEY_SECRET:-}
+      RAZORPAY_WEBHOOK_SECRET: ${RAZORPAY_WEBHOOK_SECRET:-}
+    volumes:
+      - didi-data:/data
+    restart: unless-stopped
+
+volumes:
+  didi-data:
