@@ -90,15 +90,30 @@ export default function Layout() {
             </span>
           </NavLink>
           <nav className="ml-4 hidden flex-1 flex-wrap gap-1 lg:flex">
-            {NAV.map((n) => (
-              <NavLink key={n.to} to={n.to} end={n.to === "/"} data-tour={n.to === "/guide" ? "nav-guide" : undefined}
-                className={({ isActive }) => `rounded-2xl px-3 py-1.5 text-center leading-tight transition ${isActive ? "bg-pink-600 text-white shadow-md shadow-pink-600/25" : n.to === "/guide" ? "text-pink-700 ring-1 ring-pink-300 hover:bg-pink-50" : "text-rose-ink hover:bg-pink-50"}`}>
+            {NAV.filter((n) => n.to !== "/guide").map((n) => (
+              <NavLink key={n.to} to={n.to} end={n.to === "/"}
+                className={({ isActive }) => `rounded-2xl px-3 py-1.5 text-center leading-tight transition ${isActive ? "bg-pink-600 text-white shadow-md shadow-pink-600/25" : "text-rose-ink hover:bg-pink-50"}`}>
                 <span className="hi block text-sm font-semibold">{n.hi}</span>
                 <span className="block text-[10px] opacity-75">{n.en}</span>
               </NavLink>
             ))}
           </nav>
           <div className="ml-auto flex items-center gap-2">
+            {/* "Steps to do" stands apart from the pink tabs: amber, with a compass and a pulsing dot */}
+            <NavLink to="/guide" data-tour="nav-guide" title="कैसे करें · Steps to do: step-by-step guide and tour"
+              className={({ isActive }) => `relative inline-flex items-center gap-2 rounded-2xl px-3 py-1.5 leading-tight shadow-md transition ${isActive
+                ? "bg-amber-500 text-white shadow-amber-500/40 ring-2 ring-amber-300"
+                : "bg-gradient-to-r from-amber-300 to-yellow-300 text-amber-950 shadow-amber-400/40 hover:from-amber-400 hover:to-yellow-400"}`}>
+              <span className="text-lg" aria-hidden>🧭</span>
+              <span className="text-left">
+                <span className="hi block text-sm font-bold">कैसे करें</span>
+                <span className="block text-[10px] font-semibold opacity-80">Steps to do</span>
+              </span>
+              <span className="absolute -right-1 -top-1 flex h-3 w-3" aria-hidden>
+                <span className="absolute inline-flex h-full w-full animate-ping rounded-full bg-amber-400 opacity-75" />
+                <span className="relative inline-flex h-3 w-3 rounded-full bg-amber-500 ring-2 ring-white" />
+              </span>
+            </NavLink>
             <select aria-label="View as" value={actor} onChange={(e) => change(e.target.value)} className="input !w-auto !py-1.5 !text-xs">
               <option value="leader">👑 Leader view</option>
               <option value="admin">🛠 Admin</option>
@@ -111,7 +126,9 @@ export default function Layout() {
           <nav className="grid grid-cols-3 gap-1 border-t border-pink-100 px-4 py-3 lg:hidden">
             {NAV.map((n) => (
               <NavLink key={n.to} to={n.to} end={n.to === "/"} onClick={() => setOpen(false)}
-                className={({ isActive }) => `rounded-2xl px-2 py-2 text-center ${isActive ? "bg-pink-600 text-white" : "bg-pink-50 text-rose-ink"}`}>
+                className={({ isActive }) => `rounded-2xl px-2 py-2 text-center ${n.to === "/guide"
+                  ? (isActive ? "bg-amber-500 text-white" : "bg-gradient-to-r from-amber-300 to-yellow-300 font-bold text-amber-950")
+                  : (isActive ? "bg-pink-600 text-white" : "bg-pink-50 text-rose-ink")}`}>
                 <span className="block text-lg">{n.icon}</span>
                 <span className="hi block text-xs font-semibold">{n.hi}</span>
                 <span className="block text-[10px] opacity-75">{n.en}</span>
