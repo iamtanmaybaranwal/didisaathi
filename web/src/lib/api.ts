@@ -57,11 +57,11 @@ export async function get<T = any>(path: string, attempts = 3): Promise<T> {
   throw last instanceof Error ? last : new Error("network error");
 }
 
-export async function post<T = any>(path: string, body?: unknown): Promise<T> {
+export async function post<T = any>(path: string, body?: unknown, extraHeaders: Record<string, string> = {}): Promise<T> {
   return handle<T>(
     await fetch(path, {
       method: "POST",
-      headers: { "Content-Type": "application/json", "X-Actor": getActor() },
+      headers: { "Content-Type": "application/json", "X-Actor": getActor(), ...extraHeaders },
       body: body === undefined ? undefined : JSON.stringify(body),
     }),
   );

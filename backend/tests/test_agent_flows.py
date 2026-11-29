@@ -73,7 +73,15 @@ def test_full_lifecycle_with_recovery_qc_and_quorum_payout():
         kiran = member(s, "Kiran Devi")
         assert any("काम नहीं कर पाएँगी" in m.text for m in outbox(s, kiran.id)), "leader is told"
 
-    warp(24 * 2.2)  # Pooja's loose-handle photo on day 6 -> flag -> leader decides
+    # Pooja's loose-handle photo arrives on day 6 at 12:00; warp to 13:00 that day whatever time the test starts
+    from datetime import datetime, time as dtime, timedelta
+
+    from app import clock
+
+    with dbs.session_scope() as s:
+        start = s.get(Order, order_id).production_started_at
+    target = datetime.combine(start.date() + timedelta(days=6), dtime(13, 0))
+    warp((target - clock.now()).total_seconds() / 3600)
     with dbs.session_scope() as s:
         o = s.get(Order, order_id)
         pooja, kiran = member(s, "Pooja"), member(s, "Kiran Devi")

@@ -1,4 +1,5 @@
 import { useEffect, useState } from "react";
+import AdminReset from "../components/AdminReset";
 import { Card, PageTitle, useToast } from "../components/ui";
 import { get, post, postForm, put } from "../lib/api";
 import { useApi } from "../lib/useApi";
@@ -96,24 +97,10 @@ function Demo({ toast }: { toast: (m: string, t?: "ok" | "err") => void }) {
   const { data: h, reload } = useApi<any>("/api/health");
   const { data: clock } = useApi<any>("/api/admin/clock");
   const [deep, setDeep] = useState<any>(null);
-  const [busy, setBusy] = useState(false);
   if (!h) return null;
   const drill = async (k: string, v: boolean) => {
     await post("/api/admin/drills", { [k]: v });
     reload();
-  };
-  const reset = async () => {
-    if (!window.confirm("Reset the demo? All orders and messages are wiped and the seed data is reloaded.")) return;
-    setBusy(true);
-    try {
-      await post("/api/admin/reset");
-      toast("डेमो रीसेट · demo reset");
-      window.setTimeout(() => window.location.assign("/"), 600);
-    } catch (e: any) {
-      toast(e.message, "err");
-    } finally {
-      setBusy(false);
-    }
   };
   const check = async () => {
     setDeep({ loading: true });
@@ -132,7 +119,7 @@ function Demo({ toast }: { toast: (m: string, t?: "ok" | "err") => void }) {
           {[1, 6, 24, 72].map((hrs) => (
             <button key={hrs} className="btn-soft" onClick={async () => { await post(`/api/admin/time-warp?hours=${hrs}`); reload(); }}>⏩ +{hrs}h</button>
           ))}
-          <button className="btn-danger" disabled={busy} onClick={reset}>↺ Reset demo</button>
+          <AdminReset toast={toast} onDone={() => window.setTimeout(() => window.location.assign("/"), 600)} />
         </div>
         <p className="mt-3 text-xs text-mauve">Time-warp moves the clock forward job by job: every check-in, reminder and recovery fires in order, exactly as in real time.</p>
         <p className="mt-3 text-xs font-semibold text-mauve">Next scheduled jobs</p>

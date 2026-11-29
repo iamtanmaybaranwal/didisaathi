@@ -23,6 +23,7 @@ class Settings(BaseSettings):
     public_base_url: str = "http://localhost:8000"
     demo_mode: bool = True
     autopilot: bool = True  # demo: simulator didis auto-reply to routine questions
+    admin_password: str = ""  # required to wipe chats/orders (demo reset); empty = reset disabled
 
     # LLM (Google Gemini, free tier)
     llm_provider: str = "gemini"

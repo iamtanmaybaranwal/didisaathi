@@ -1,5 +1,6 @@
 import { useEffect, useMemo, useRef, useState } from "react";
 import { PageTitle, SimLabel, useToast } from "../components/ui";
+import AdminReset from "../components/AdminReset";
 import { get, postForm, put } from "../lib/api";
 import { ASK_LABEL, time } from "../lib/format";
 import { useLive } from "../lib/live";
@@ -182,7 +183,7 @@ function PhoneCard({ p, autoplay, focus, onFocus, toast }: { p: Phone; autoplay:
 }
 
 export default function Simulator() {
-  const { data: phones } = useApi<Phone[]>("/api/sim/phones");
+  const { data: phones, reload } = useApi<Phone[]>("/api/sim/phones");
   const [filter, setFilter] = useState<"all" | "key" | "members">("all");
   const [autoplay, setAutoplay] = useState(false);
   const [focus, setFocus] = useState<string | null>(null);
@@ -209,6 +210,7 @@ export default function Simulator() {
             <label className="flex items-center gap-1 text-sm font-semibold text-mauve">
               <input type="checkbox" checked={autoplay} onChange={(e) => setAutoplay(e.target.checked)} className="accent-pink-600" /> 🔊 Auto-play
             </label>
+            <AdminReset toast={show} onDone={reload} />
           </div>
         } />
       <p className="mb-4 rounded-2xl bg-white/70 p-3 text-xs text-mauve ring-1 ring-pink-100">

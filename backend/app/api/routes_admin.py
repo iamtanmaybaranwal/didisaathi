@@ -2,8 +2,10 @@
 from __future__ import annotations
 
 import asyncio
+import hmac
 import json
 import logging
+import time
 
 from fastapi import APIRouter, Depends, HTTPException, Query, Request
 from fastapi.responses import PlainTextResponse, StreamingResponse
@@ -32,6 +34,16 @@ hooks = APIRouter()
 def _demo_only():
     if not settings.demo_mode:
         raise HTTPException(403, "demo mode is off")
+
+
+def _require_admin(request: Request) -> None:
+    """Destructive admin actions need ADMIN_PASSWORD (sent as X-Admin-Password). Never stored in code."""
+    if not settings.admin_password:
+        raise HTTPException(403, "Admin password is not set on this server (ADMIN_PASSWORD in .env)")
+    given = request.headers.get("x-admin-password", "")
+    if not hmac.compare_digest(given.encode("utf-8"), settings.admin_password.encode("utf-8")):
+        time.sleep(1.0)  # slow down guessing
+        raise HTTPException(401, "गलत पासवर्ड · wrong admin password")
 
 
 @router.get("/health")
@@ -80,15 +92,17 @@ async def stream(request: Request):
 # ---------- demo admin ----------
 
 @router.post("/admin/seed")
-def admin_seed():
+def admin_seed(request: Request):
     _demo_only()
+    _require_admin(request)
     with AGENT_LOCK, dbs.session_scope() as s:
         return seed.seed(s)
 
 
 @router.post("/admin/reset")
-def admin_reset():
+def admin_reset(request: Request):
     _demo_only()
+    _require_admin(request)
     with AGENT_LOCK:
         while True:  # drop anything queued for the old data
             try:

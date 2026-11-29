@@ -22,6 +22,9 @@ Open **http://localhost:8000** (port 8000, mapped in `docker-compose.yml`).
 - Features that need a key show it as **not configured** (top bar and Settings → Run live check) and use the fallback listed below.
 - To add keys, copy `.env.example` to `.env`, fill in what you have, and run `docker compose up --build` again.
 - API docs: http://localhost:8000/docs
+- **Start fresh (admin only):** the 🧹 button on the Simulator (and Settings) clears every chat, order and approval.
+  It asks for the admin password, which the server checks against `ADMIN_PASSWORD` in `.env`.
+  If `ADMIN_PASSWORD` is empty, clearing is disabled. Time-warp and the rest of the demo stay open.
 
 ### Without Docker (Windows)
 ```powershell

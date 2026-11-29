@@ -10,6 +10,7 @@ services:
       DATA_DIR: /data
       DEMO_MODE: ${DEMO_MODE:-true}
       AUTOPILOT: ${AUTOPILOT:-true}
+      ADMIN_PASSWORD: ${ADMIN_PASSWORD:-}
       PUBLIC_BASE_URL: ${PUBLIC_BASE_URL:-http://localhost:8000}
       GEMINI_API_KEY: ${GEMINI_API_KEY:-}
       GEMINI_MODEL: ${GEMINI_MODEL:-gemini-flash-latest}
