@@ -34,8 +34,12 @@ def on_outbound(s: Session, party: Member | Buyer, ask: Ask | None, msg: Message
         return
     if not party.autopilot or ask.kind not in KINDS:
         return  # a real phone can still answer first; the autopilot then finds the question closed and stays quiet
-    stagger = sum(ord(c) for c in party.id) % 7
-    delay = timedelta(minutes=10 + stagger) if ask.kind == "checkin" else timedelta(seconds=2 + stagger)
+    # one didi after another (about 2 s apart), so the replies are easy to follow on screen
+    from .tools import common
+
+    ids = [m.id for m in common.active_members(s, party.group_id)]
+    idx = ids.index(party.id) if party.id in ids else 0
+    delay = timedelta(minutes=10 + idx) if ask.kind == "checkin" else timedelta(seconds=3 + 2 * idx)
     scheduler.schedule(s, "autopilot_reply", clock.now() + delay, {"member_id": party.id, "ask_id": ask.id},
                        order_id=ask.order_id)
 

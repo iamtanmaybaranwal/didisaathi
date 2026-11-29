@@ -148,9 +148,9 @@ function PhoneCard({ p, autoplay, focus, onFocus, toast }: { p: Phone; autoplay:
           </div>
           {p.type === "member" ? (
             <button onClick={(e) => { e.stopPropagation(); toggleAuto(); }}
-              className={`rounded-full px-2 py-0.5 text-[10px] font-bold ring-1 ring-white/60 ${p.autopilot ? "bg-white text-pink-700" : "bg-amber-300 text-amber-950"}`}
-              title={p.autopilot ? "Answers routine questions by herself. Tap to answer yourself." : "You answer for her. Tap to let her answer by herself."}>
-              {p.autopilot ? "ऑटो · Auto" : "खुद · You"}
+              className={`rounded-full px-2.5 py-1 text-[10px] font-bold shadow-sm ring-1 ring-white/70 transition hover:scale-105 ${p.autopilot ? "bg-white text-pink-700" : "bg-amber-300 text-amber-950"}`}
+              title={p.autopilot ? "Auto reply: she answers by herself. Click for manual reply." : "Manual reply: you click her answers. Click for auto reply."}>
+              {p.autopilot ? "Auto reply" : "Manual reply"}
             </button>
           ) : null}
         </div>
@@ -235,23 +235,32 @@ export default function Simulator() {
         } />
       <div className="card mb-4 flex flex-col gap-3 p-4 md:flex-row md:items-center">
         <div className="min-w-0 flex-1">
-          <p className="hi text-sm font-bold text-rose-ink">दीदियों के जवाब कौन देगा? · Who answers for the didis?</p>
+          <p className="hi text-sm font-bold text-rose-ink">दीदियों के जवाब · Didi replies</p>
           <p className="mt-0.5 text-xs text-mauve">
-            <b>Auto:</b> the 12 didis answer routine questions by themselves (daily capacity, accepting a task, the evening count), so a
-            10-day order fits in a few minutes. <b>You:</b> nothing happens until you tap हाँ / नहीं or type on each didi's phone.
-            The leader's approvals, payout votes and quality decisions are never automatic. Each phone also has its own
-            Auto / You switch.
+            <b>Auto reply:</b> the 12 didis answer by themselves, one after another (daily capacity, हाँ to a task, the evening count).
+            <b> Manual reply:</b> nothing happens until you click हाँ / नहीं or type on each didi's phone.
+            The leader's approvals, payout votes and quality decisions are always yours. Each phone also has its own switch.
           </p>
         </div>
-        <div className="flex shrink-0 items-center gap-1 rounded-2xl bg-pink-50 p-1 ring-1 ring-pink-200" role="group" aria-label="Didi replies">
-          <button disabled={switching} onClick={() => setAllAuto(true)}
-            className={`rounded-xl px-3 py-2 text-sm font-bold transition ${autoCount === members.length && members.length ? "bg-pink-600 text-white shadow" : "text-pink-700 hover:bg-white"}`}>
-            ऑटो · Auto
-          </button>
-          <button disabled={switching} onClick={() => setAllAuto(false)}
-            className={`rounded-xl px-3 py-2 text-sm font-bold transition ${autoCount === 0 && members.length ? "bg-amber-400 text-amber-950 shadow" : "text-pink-700 hover:bg-white"}`}>
-            खुद दें · You answer
-          </button>
+        <div className="flex shrink-0 flex-wrap items-center gap-2" role="group" aria-label="Didi replies">
+          {([
+            { on: true, hi: "ऑटो रिप्लाई", en: "Auto reply", active: autoCount === members.length && members.length > 0,
+              cls: "bg-pink-600 text-white border-pink-600 shadow-md shadow-pink-600/30" },
+            { on: false, hi: "मैनुअल रिप्लाई", en: "Manual reply", active: autoCount === 0 && members.length > 0,
+              cls: "bg-amber-400 text-amber-950 border-amber-400 shadow-md shadow-amber-400/30" },
+          ]).map((b) => (
+            <button key={b.en} type="button" disabled={switching} onClick={() => setAllAuto(b.on)} aria-pressed={b.active}
+              className={`flex items-center gap-2 rounded-2xl border-2 px-4 py-2 text-left leading-tight transition hover:-translate-y-0.5 active:translate-y-0 ${b.active
+                ? b.cls : "border-pink-200 bg-white text-rose-ink hover:border-pink-400 hover:bg-pink-50"}`}>
+              <span className={`flex h-4 w-4 items-center justify-center rounded-full border-2 ${b.active ? "border-current" : "border-pink-300"}`}>
+                {b.active ? <span className="h-2 w-2 rounded-full bg-current" /> : null}
+              </span>
+              <span>
+                <span className="hi block text-sm font-bold">{b.hi}</span>
+                <span className="block text-[11px] font-semibold opacity-80">{b.en}</span>
+              </span>
+            </button>
+          ))}
         </div>
         {members.length && autoCount > 0 && autoCount < members.length ? (
           <span className="text-xs font-semibold text-mauve">{autoCount}/{members.length} on Auto</span>

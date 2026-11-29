@@ -4,7 +4,6 @@ import { getActor, post, setActor } from "../lib/api";
 import { dt } from "../lib/format";
 import { useLive } from "../lib/live";
 import { useApi } from "../lib/useApi";
-import ServerWaking from "./ServerWaking";
 import Icon, { type IconName } from "./Icon";
 import { TourProvider } from "./Tour";
 
@@ -150,7 +149,6 @@ export default function Layout() {
       <footer className="mx-auto max-w-7xl px-4 pb-8 text-center text-xs text-mauve/80">
         Didi Saathi prototype · money math in plain Python · every simulated integration is labelled
       </footer>
-      <ServerWaking />
     </div>
     </TourProvider>
   );
