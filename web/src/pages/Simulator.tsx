@@ -1,6 +1,7 @@
 import { useEffect, useMemo, useRef, useState } from "react";
 import { PageTitle, SimLabel, useToast } from "../components/ui";
 import AdminReset from "../components/AdminReset";
+import Icon from "../components/Icon";
 import { get, postForm, put } from "../lib/api";
 import { ASK_LABEL, time } from "../lib/format";
 import { useLive } from "../lib/live";
@@ -16,11 +17,11 @@ function Bubble({ m, onButton }: { m: Msg; onButton: (id: string, title: string)
     <div className={`pop flex ${out ? "justify-start" : "justify-end"}`}>
       <div className={`max-w-[86%] rounded-2xl px-3 py-2 text-[13px] leading-snug shadow-sm ${out ? "rounded-tl-sm bg-white text-rose-ink" : "rounded-tr-sm bg-pink-600 text-white"}`}>
         {m.image_url ? <img src={m.image_url} alt="photo" className="mb-1 max-h-32 rounded-lg" /> : null}
-        {m.audio_url && !out ? <p className="text-[11px] opacity-80">🎤 voice note</p> : null}
+        {m.audio_url && !out ? <p className="flex items-center gap-1 text-[11px] opacity-80"><Icon name="mic" size={12} /> voice note</p> : null}
         <p className="hi whitespace-pre-wrap break-words">{m.transcript || m.text || (m.image_url ? "" : "…")}</p>
         <div className={`mt-1 flex flex-wrap items-center gap-1 text-[10px] ${out ? "text-mauve" : "text-pink-100"}`}>
           {out ? (
-            <button className="rounded-full bg-pink-50 px-1.5 py-0.5 font-semibold text-pink-700 hover:bg-pink-100" onClick={() => playMessage(m)} title="Play voice">▶ सुनें</button>
+            <button className="inline-flex items-center gap-1 rounded-full bg-pink-50 px-1.5 py-0.5 font-semibold text-pink-700 hover:bg-pink-100" onClick={() => playMessage(m)} title="Play voice"><Icon name="play" size={10} /> सुनें</button>
           ) : null}
           <span>{time(m.at)}</span>
           {m.intent && !out ? <span className="rounded bg-white/20 px-1">{m.intent}</span> : null}
@@ -140,7 +141,7 @@ function PhoneCard({ p, autoplay, focus, onFocus, toast }: { p: Phone; autoplay:
       className={`flex h-[520px] flex-col overflow-hidden rounded-[2rem] border-[6px] bg-pink-50 shadow-xl ${focus ? "border-pink-600" : "border-rose-ink/90"}`} onClick={onFocus}>
       <div className={`bg-gradient-to-r ${head} px-3 py-2 text-white`}>
         <div className="flex items-center gap-2">
-          <span className="flex h-8 w-8 items-center justify-center rounded-full bg-white/25 text-sm font-bold">{p.type === "buyer" ? "🛍" : p.role === "leader" ? "👑" : p.name?.[0]}</span>
+          <span className="flex h-8 w-8 items-center justify-center rounded-full bg-white/25 text-sm font-bold">{p.type === "buyer" ? <Icon name="bag" size={16} /> : p.role === "leader" ? <Icon name="crown" size={16} /> : p.name?.[0]}</span>
           <div className="min-w-0 flex-1 leading-tight">
             <p className="hi truncate text-sm font-bold">{p.name}{p.type === "member" ? " दीदी" : ""}</p>
             <p className="truncate text-[10px] opacity-90">{p.name_en} · {p.channel === "whatsapp" ? "real WhatsApp ↔ mirrored" : ivr ? "SIMULATED CALL (IVR)" : "SIMULATOR"}</p>
@@ -151,7 +152,7 @@ function PhoneCard({ p, autoplay, focus, onFocus, toast }: { p: Phone; autoplay:
             </button>
           ) : null}
         </div>
-        {p.pending ? <p className="mt-1 text-[10px] opacity-90">⏳ waiting for: {ASK_LABEL[p.pending.kind] ?? p.pending.kind}</p> : null}
+        {p.pending ? <p className="mt-1 flex items-center gap-1 text-[10px] opacity-90"><Icon name="clock" size={11} /> waiting for: {ASK_LABEL[p.pending.kind] ?? p.pending.kind}</p> : null}
       </div>
       <div ref={box} className="scroll-thin flex-1 space-y-2 overflow-y-auto bg-[radial-gradient(circle_at_20%_20%,#fdf2f8,transparent_60%)] p-2">
         {msgs.map((m) => <Bubble key={m.id} m={m} onButton={(id, title) => send({ button_id: id, text: title })} />)}
@@ -164,7 +165,7 @@ function PhoneCard({ p, autoplay, focus, onFocus, toast }: { p: Phone; autoplay:
             {["1", "2", "3", "4", "5", "6", "7", "8", "9", "0"].map((d) => (
               <button key={d} className="rounded-lg bg-pink-50 py-1.5 text-sm font-bold text-pink-700" onClick={() => setDigits(digits + d)}>{d}</button>
             ))}
-            <button className="rounded-lg bg-gray-100 py-1.5 text-xs" onClick={() => setDigits("")}>⌫</button>
+            <button className="flex items-center justify-center rounded-lg bg-gray-100 py-1.5 text-xs" onClick={() => setDigits("")} aria-label="Clear"><Icon name="backspace" size={15} /></button>
             <button className="rounded-lg bg-pink-600 py-1.5 text-xs font-bold text-white" onClick={() => { if (digits) send({ ivr_digits: digits }); setDigits(""); }}>#</button>
           </div>
         </div>
@@ -172,11 +173,12 @@ function PhoneCard({ p, autoplay, focus, onFocus, toast }: { p: Phone; autoplay:
         <form className="flex items-center gap-1 border-t border-pink-200 bg-white p-2" onSubmit={(e) => { e.preventDefault(); if (text.trim()) { send({ text }); setText(""); } }}>
           <input value={text} onChange={(e) => setText(e.target.value)} placeholder="लिखें या बोलें…" className="hi min-w-0 flex-1 rounded-full bg-pink-50 px-3 py-2 text-sm outline-none focus:ring-2 focus:ring-pink-300" />
           <input ref={fileRef} type="file" accept="image/*" hidden onChange={(e) => { const f = e.target.files?.[0]; if (f) send({ image: f }); e.target.value = ""; }} />
-          <button type="button" className="rounded-full p-2 text-lg hover:bg-pink-50" title="Send product photo" onClick={() => fileRef.current?.click()}>📷</button>
+          <button type="button" className="rounded-full p-2 text-pink-700 hover:bg-pink-50" title="Send product photo" aria-label="Send photo" onClick={() => fileRef.current?.click()}><Icon name="camera" size={19} /></button>
           <button type="button" title="Hold to record a voice note"
             onPointerDown={(e) => { e.preventDefault(); startRec(); }} onPointerUp={stopRec} onPointerLeave={() => rec && stopRec()}
-            className={`rounded-full p-2 text-lg ${rec ? "recording bg-pink-600 text-white" : "bg-pink-100 text-pink-700"}`}>🎤</button>
-          <button type="submit" className="rounded-full bg-pink-600 px-3 py-2 text-sm font-bold text-white">➤</button>
+            aria-label="Hold to record a voice note"
+            className={`rounded-full p-2 ${rec ? "recording bg-pink-600 text-white" : "bg-pink-100 text-pink-700"}`}><Icon name="mic" size={19} /></button>
+          <button type="submit" className="rounded-full bg-pink-600 p-2 text-white" aria-label="Send"><Icon name="send" size={18} /></button>
         </form>
       )}
     </div>
@@ -199,7 +201,7 @@ export default function Simulator() {
   return (
     <div>
       {node}
-      <PageTitle hi="फ़ोन सिम्युलेटर" en="Phone Simulator · 12 didis, the leader and the buyer. Hold 🎤 to talk in Hindi, tap buttons, send a 📷"
+      <PageTitle hi="फ़ोन सिम्युलेटर" en="Phone Simulator · 12 didis, the leader and the buyer. Hold the mic to talk in Hindi, tap the buttons, or send a photo"
         right={
           <div className="flex flex-wrap items-center gap-2">
             <SimLabel>SIMULATOR</SimLabel>
@@ -209,7 +211,7 @@ export default function Simulator() {
               </button>
             ))}
             <label className="flex items-center gap-1 text-sm font-semibold text-mauve">
-              <input type="checkbox" checked={autoplay} onChange={(e) => setAutoplay(e.target.checked)} className="accent-pink-600" /> 🔊 Auto-play
+              <input type="checkbox" checked={autoplay} onChange={(e) => setAutoplay(e.target.checked)} className="accent-pink-600" /> <Icon name="volume" size={15} /> Auto-play
             </label>
             <AdminReset toast={show} onDone={reload} />
           </div>

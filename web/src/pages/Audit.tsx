@@ -1,4 +1,5 @@
 import { useState } from "react";
+import Icon from "../components/Icon";
 import { Card, ErrorBox, Json, Loading, PageTitle } from "../components/ui";
 import { post } from "../lib/api";
 import { dt } from "../lib/format";
@@ -22,10 +23,10 @@ export default function Audit() {
   return (
     <div className="space-y-4">
       <PageTitle hi="ऑडिट लॉग" en="Append-only and hash-chained: hash = sha256(prev_hash + entry). Change one row and verification points at it."
-        right={<button className="btn-primary" disabled={busy} onClick={run}>🔗 Verify chain</button>} />
+        right={<button className="btn-primary" disabled={busy} onClick={run}><Icon name="link" size={16} /> Verify chain</button>} />
       {verify ? (
         <div className={`card p-4 text-sm font-semibold ${verify.ok ? "text-emerald-700" : "text-rose-700"}`}>
-          {verify.ok ? `✔ Chain intact · ${verify.checked} entries · head ${verify.head?.slice(0, 16)}…` : `✗ Broken at entry #${verify.broken_at}: ${verify.reason}`}
+          {verify.ok ? `✓ Chain intact · ${verify.checked} entries · head ${verify.head?.slice(0, 16)}…` : `✗ Broken at entry #${verify.broken_at}: ${verify.reason}`}
         </div>
       ) : null}
       <Card>

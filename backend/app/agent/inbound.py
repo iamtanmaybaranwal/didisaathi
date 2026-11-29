@@ -388,7 +388,7 @@ def cast_vote(s: Session, approval_id: str | None, member: Member, decision: str
             graph.run(a.order_id, {"type": "approval", "approval_id": a.id, "approval_type": a.type, "status": a.status})
     elif a.type == "payout":
         messaging.send(s, member, render("vote_ack", vote="हाँ" if decision == "yes" else "नहीं",
-                                         leader="✔" if res["leader"] == "yes" else "…", members=res["member_yes"],
+                                         leader="हाँ" if res["leader"] == "yes" else "बाकी", members=res["member_yes"],
                                          needed=res["need_members"]), order_id=a.order_id)
         if decision == "no" and member.id != leader.id:
             messaging.send(s, leader, render("payout_member_no_leader", name=member.name), order_id=a.order_id)

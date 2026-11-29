@@ -1,4 +1,5 @@
 import { useEffect, useRef, useState } from "react";
+import Icon from "../components/Icon";
 import { Card, PageTitle, useToast } from "../components/ui";
 import { getActor, post, postForm } from "../lib/api";
 import { speakBrowser } from "../lib/voice";
@@ -90,7 +91,7 @@ export default function Operator() {
               <p className="label">सहमति · Consent (read aloud, record her “हाँ”)</p>
               <p className="hi text-sm">{CONSENT}</p>
               <div className="mt-2 flex flex-wrap gap-2">
-                <button className="btn-soft !py-1.5" onClick={() => speakBrowser(CONSENT)}>▶ पढ़कर सुनाएँ</button>
+                <button className="btn-soft !py-1.5" onClick={() => speakBrowser(CONSENT)}><Icon name="play" size={13} /> पढ़कर सुनाएँ</button>
                 <button className={`btn !py-1.5 ${rec ? "recording bg-pink-600 text-white" : "btn-primary"}`} onClick={record}>{rec ? "■ रोकें · Stop" : "● सहमति रिकॉर्ड करें · Record"}</button>
                 {audio ? <audio controls src={URL.createObjectURL(audio)} className="h-9" /> : null}
               </div>

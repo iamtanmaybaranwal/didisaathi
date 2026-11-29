@@ -1,4 +1,5 @@
 import { useState } from "react";
+import Icon from "../components/Icon";
 import { Card, ErrorBox, Loading, PageTitle, Progress, SimLabel } from "../components/ui";
 import { get } from "../lib/api";
 import { hiDate, inr } from "../lib/format";
@@ -20,10 +21,10 @@ function Statement({ id }: { id: string }) {
   };
   return (
     <div className="space-y-3 rounded-2xl bg-pink-50/60 p-3">
-      <p className="hi rounded-xl bg-white p-3 text-sm ring-1 ring-pink-100">🔊 “{data.text}”</p>
+      <p className="hi flex items-start gap-2 rounded-xl bg-white p-3 text-sm ring-1 ring-pink-100"><Icon name="volume" size={16} className="mt-0.5 text-pink-600" /> “{data.text}”</p>
       <div className="flex flex-wrap gap-2">
-        <button className="btn-primary !py-1.5" onClick={play}>▶ सुनाएँ · Play statement</button>
-        <a className="btn-soft !py-1.5" href={`/api/members/${id}/statement?format=pdf`} target="_blank" rel="noreferrer">📄 PDF</a>
+        <button className="btn-primary !py-1.5" onClick={play}><Icon name="play" size={13} /> सुनाएँ · Play statement</button>
+        <a className="btn-soft !py-1.5" href={`/api/members/${id}/statement?format=pdf`} target="_blank" rel="noreferrer"><Icon name="file" size={15} /> PDF</a>
       </div>
       {data.orders.length ? (
         <table className="w-full text-sm">
@@ -52,7 +53,7 @@ export default function Ledger() {
           {(data ?? []).map((m) => (
             <div key={m.id} className="py-3">
               <button className="flex w-full flex-wrap items-center gap-3 text-left" onClick={() => setOpen(open === m.id ? null : m.id)}>
-                <span className="flex h-10 w-10 items-center justify-center rounded-2xl bg-gradient-to-br from-pink-400 to-rose-500 font-bold text-white">{m.role === "leader" ? "👑" : m.name?.[0]}</span>
+                <span className="flex h-10 w-10 items-center justify-center rounded-2xl bg-gradient-to-br from-pink-400 to-rose-500 font-bold text-white">{m.role === "leader" ? <Icon name="crown" size={18} /> : m.name?.[0]}</span>
                 <span className="min-w-[120px] flex-1">
                   <span className="hi block font-bold">{m.name}</span>
                   <span className="text-xs text-mauve">{m.name_en} · {m.channel}{!m.has_smartphone ? " · no smartphone" : ""}{!m.active ? " · left" : ""}</span>

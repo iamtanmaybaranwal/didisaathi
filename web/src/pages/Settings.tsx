@@ -1,5 +1,6 @@
 import { useEffect, useState } from "react";
 import AdminReset from "../components/AdminReset";
+import Icon from "../components/Icon";
 import { Card, PageTitle, useToast } from "../components/ui";
 import { get, post, postForm, put } from "../lib/api";
 import { useApi } from "../lib/useApi";
@@ -74,7 +75,7 @@ function Products({ toast }: { toast: (m: string, t?: "ok" | "err") => void }) {
           <div key={p.id} className="grid gap-4 md:grid-cols-[160px_1fr]">
             <div>
               {p.reference_photo_url ? <img src={p.reference_photo_url} alt="reference" className="w-full rounded-2xl ring-1 ring-pink-200" /> : null}
-              <label className="btn-soft mt-2 w-full cursor-pointer !py-1.5 text-xs">📷 Replace photo<input hidden type="file" accept="image/*" onChange={(ev) => ev.target.files?.[0] && upload(ev.target.files[0])} /></label>
+              <label className="btn-soft mt-2 w-full cursor-pointer !py-1.5 text-xs"><Icon name="camera" size={14} /> Replace photo<input hidden type="file" accept="image/*" onChange={(ev) => ev.target.files?.[0] && upload(ev.target.files[0])} /></label>
             </div>
             <div className="grid grid-cols-2 gap-2 sm:grid-cols-3">
               <label><span className="label">नाम</span><input className="input hi" value={e.name_hi} onChange={(x) => set("name_hi", x.target.value)} /></label>
@@ -117,7 +118,7 @@ function Demo({ toast }: { toast: (m: string, t?: "ok" | "err") => void }) {
       <Card title="डेमो कंट्रोल" en="Demo controls (demo mode only)">
         <div className="flex flex-wrap gap-2">
           {[1, 6, 24, 72].map((hrs) => (
-            <button key={hrs} className="btn-soft" onClick={async () => { await post(`/api/admin/time-warp?hours=${hrs}`); reload(); }}>⏩ +{hrs}h</button>
+            <button key={hrs} className="btn-soft" onClick={async () => { await post(`/api/admin/time-warp?hours=${hrs}`); reload(); }}><Icon name="forward" size={14} /> +{hrs}h</button>
           ))}
           <AdminReset toast={toast} onDone={() => window.setTimeout(() => window.location.assign("/"), 600)} />
         </div>
@@ -143,7 +144,7 @@ function Demo({ toast }: { toast: (m: string, t?: "ok" | "err") => void }) {
           <div className="mt-3 grid gap-2 sm:grid-cols-2">
             {Object.entries(deep).map(([k, v]: any) => (
               <div key={k} className={`rounded-2xl p-3 text-sm ring-1 ${v.ok ? "bg-emerald-50 ring-emerald-200" : v.configured ? "bg-rose-50 ring-rose-200" : "bg-white ring-pink-100"}`}>
-                <b className="capitalize">{k}</b> · {v.ok ? "✔ working" : v.configured ? "✗ problem" : "not configured (fallback in use)"}
+                <b className="capitalize">{k}</b> · {v.ok ? "✓ working" : v.configured ? "✗ problem" : "not configured (fallback in use)"}
                 <p className="mt-1 break-words text-xs text-mauve">{v.detail}</p>
               </div>
             ))}

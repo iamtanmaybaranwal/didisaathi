@@ -5,19 +5,20 @@ import { dt } from "../lib/format";
 import { useLive } from "../lib/live";
 import { useApi } from "../lib/useApi";
 import ServerWaking from "./ServerWaking";
+import Icon, { type IconName } from "./Icon";
 import { TourProvider } from "./Tour";
 
-const NAV = [
-  { to: "/", hi: "होम", en: "Home", icon: "🏠" },
-  { to: "/approvals", hi: "मंज़ूरी", en: "Approvals", icon: "✅" },
-  { to: "/simulator", hi: "फ़ोन", en: "Simulator", icon: "📱" },
-  { to: "/trace", hi: "एजेंट ट्रेस", en: "Agent trace", icon: "🧠" },
-  { to: "/ledger", hi: "हिसाब", en: "Ledger", icon: "📒" },
-  { to: "/audit", hi: "ऑडिट", en: "Audit", icon: "🔗" },
-  { to: "/buyer", hi: "ख़रीदार", en: "Buyer", icon: "🛍️" },
-  { to: "/operator", hi: "जनAI कैफ़े", en: "Operator", icon: "🧑‍💻" },
-  { to: "/settings", hi: "सेटिंग", en: "Settings", icon: "⚙️" },
-  { to: "/guide", hi: "कैसे करें", en: "Steps to do", icon: "🧭" },
+const NAV: { to: string; hi: string; en: string; icon: IconName }[] = [
+  { to: "/", hi: "होम", en: "Home", icon: "home" },
+  { to: "/approvals", hi: "मंज़ूरी", en: "Approvals", icon: "approvals" },
+  { to: "/simulator", hi: "फ़ोन", en: "Simulator", icon: "phone" },
+  { to: "/trace", hi: "एजेंट ट्रेस", en: "Agent trace", icon: "activity" },
+  { to: "/ledger", hi: "हिसाब", en: "Ledger", icon: "book" },
+  { to: "/audit", hi: "ऑडिट", en: "Audit", icon: "link" },
+  { to: "/buyer", hi: "ख़रीदार", en: "Buyer", icon: "bag" },
+  { to: "/operator", hi: "जनAI कैफ़े", en: "Operator", icon: "monitor" },
+  { to: "/settings", hi: "सेटिंग", en: "Settings", icon: "settings" },
+  { to: "/guide", hi: "कैसे करें", en: "Steps to do", icon: "compass" },
 ];
 
 function DemoBar() {
@@ -46,7 +47,7 @@ function DemoBar() {
           {connected ? "● LIVE" : "○ offline"}
         </span>
         {h.demo_mode ? <span className="chip bg-violet-600 text-white">DEMO MODE</span> : null}
-        <span className="font-semibold text-rose-ink">🕖 {dt(h.now)}</span>
+        <span className="inline-flex items-center gap-1 font-semibold text-rose-ink"><Icon name="clock" size={13} /> {dt(h.now)}</span>
         {h.offset_hours ? <span className="chip bg-amber-50 text-amber-700 ring-1 ring-amber-200">time-warp +{h.offset_hours}h</span> : null}
         {h.demo_mode ? (
           <span className="flex items-center gap-1" data-tour="warp">
@@ -96,7 +97,7 @@ export default function Layout() {
               className={({ isActive }) => `relative inline-flex items-center gap-2 rounded-2xl px-3 py-1.5 leading-tight shadow-md transition ${isActive
                 ? "bg-amber-500 text-white shadow-amber-500/40 ring-2 ring-amber-300"
                 : "bg-gradient-to-r from-amber-300 to-yellow-300 text-amber-950 shadow-amber-400/40 hover:from-amber-400 hover:to-yellow-400"}`}>
-              <span className="text-lg" aria-hidden>🧭</span>
+              <Icon name="compass" size={20} />
               <span className="hidden whitespace-nowrap text-left sm:block">
                 <span className="hi block text-sm font-bold">कैसे करें</span>
                 <span className="block text-[10px] font-semibold opacity-80">Steps to do</span>
@@ -107,11 +108,11 @@ export default function Layout() {
               </span>
             </NavLink>
             <select aria-label="View as" value={actor} onChange={(e) => change(e.target.value)} className="input !w-auto !py-1.5 !text-xs">
-              <option value="leader">👑 Leader view</option>
-              <option value="admin">🛠 Admin</option>
-              {(ops ?? []).map((o) => <option key={o.id} value={`operator:${o.id}`}>🧑‍💻 {o.name}</option>)}
+              <option value="leader">Leader view</option>
+              <option value="admin">Admin view</option>
+              {(ops ?? []).map((o) => <option key={o.id} value={`operator:${o.id}`}>Operator: {o.name}</option>)}
             </select>
-            <button className="btn-soft !px-3 lg:hidden" onClick={() => setOpen(!open)} aria-label="Menu">☰</button>
+            <button className="btn-soft !px-3 lg:hidden" onClick={() => setOpen(!open)} aria-label="Menu"><Icon name="menu" /></button>
           </div>
         </div>
         {/* row 2: one line of tabs that never wraps (scrolls sideways if the screen is narrow) */}
@@ -120,7 +121,7 @@ export default function Layout() {
             <NavLink key={n.to} to={n.to} end={n.to === "/"}
               className={({ isActive }) => `flex shrink-0 items-center gap-2 whitespace-nowrap rounded-xl px-3 py-1.5 leading-tight transition ${isActive
                 ? "bg-pink-600 text-white shadow-md shadow-pink-600/25" : "text-rose-ink hover:bg-pink-50"}`}>
-              <span className="text-base" aria-hidden>{n.icon}</span>
+              <Icon name={n.icon} size={17} className="opacity-80" />
               <span>
                 <span className="hi block text-sm font-semibold">{n.hi}</span>
                 <span className="block text-[10px] opacity-75">{n.en}</span>
@@ -135,7 +136,7 @@ export default function Layout() {
                 className={({ isActive }) => `rounded-2xl px-2 py-2 text-center ${n.to === "/guide"
                   ? (isActive ? "bg-amber-500 text-white" : "bg-gradient-to-r from-amber-300 to-yellow-300 font-bold text-amber-950")
                   : (isActive ? "bg-pink-600 text-white" : "bg-pink-50 text-rose-ink")}`}>
-                <span className="block text-lg">{n.icon}</span>
+                <Icon name={n.icon} size={20} className="mx-auto mb-0.5" />
                 <span className="hi block text-xs font-semibold">{n.hi}</span>
                 <span className="block text-[10px] opacity-75">{n.en}</span>
               </NavLink>

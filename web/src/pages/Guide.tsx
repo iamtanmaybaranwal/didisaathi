@@ -1,4 +1,5 @@
 import { Link } from "react-router-dom";
+import Icon from "../components/Icon";
 import { useTour } from "../components/Tour";
 import { Card, PageTitle } from "../components/ui";
 import { TOUR_STEPS } from "../lib/tourSteps";
@@ -14,7 +15,7 @@ export default function Guide() {
   return (
     <div className="space-y-5">
       <PageTitle hi="कैसे करें · Steps to do" en="Try a full order, from the buyer's message to every didi's payout, step by step"
-        right={<button className="btn-primary" onClick={() => start(0)}>🧭 टूर शुरू करें · Start the tour</button>} />
+        right={<button className="btn-primary" onClick={() => start(0)}><Icon name="compass" size={16} /> टूर शुरू करें · Start the tour</button>} />
       <Card>
         <p className="text-sm text-mauve">
           Everything here is demo data, so try anything. Money is never real: payments are TEST MODE and payouts are SIMULATED.

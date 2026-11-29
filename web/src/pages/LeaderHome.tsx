@@ -1,4 +1,5 @@
 import { Link } from "react-router-dom";
+import Icon from "../components/Icon";
 import { Card, Empty, ErrorBox, Loading, PageTitle, Progress, RiskBadge, StageChip, Stat } from "../components/ui";
 import { hiDate, inr, SUBSTAGE } from "../lib/format";
 import { useApi } from "../lib/useApi";
@@ -19,7 +20,7 @@ export default function LeaderHome() {
 
   return (
     <div className="space-y-6">
-      <PageTitle hi={`नमस्ते ${group?.leader?.name ?? ""} दीदी 🌸`} en={`${group?.name ?? ""} · ${group?.village ?? ""}, ${group?.district ?? ""}`}
+      <PageTitle hi={`नमस्ते ${group?.leader?.name ?? ""} दीदी`} en={`${group?.name ?? ""} · ${group?.village ?? ""}, ${group?.district ?? ""}`}
         right={<Link to="/buyer" className="btn-primary">＋ नया ऑर्डर · New order</Link>} />
 
       <div className="grid grid-cols-2 gap-3 md:grid-cols-4">
@@ -41,7 +42,7 @@ export default function LeaderHome() {
               <div className="flex flex-wrap items-center gap-2">
                 <StageChip stage={o.stage} />
                 {o.stage === "in_production" ? <RiskBadge risk={o.risk} /> : null}
-                {o.pending_approvals ? <span className="chip bg-amber-100 text-amber-800">⏳ {o.pending_approvals} मंज़ूरी</span> : null}
+                {o.pending_approvals ? <span className="chip bg-amber-100 text-amber-800"><Icon name="clock" size={12} /> {o.pending_approvals} मंज़ूरी</span> : null}
               </div>
               <p className="hi mt-2 text-lg font-bold text-rose-ink">{o.qty ?? "?"} {o.product?.name_hi_plural ?? "…"}</p>
               <p className="text-sm text-mauve">{o.buyer?.name} · {hiDate(o.deadline)} तक · {o.quoted_price_paise ? `${inr(o.quoted_price_paise)}/पीस` : "दाम बाकी"}</p>

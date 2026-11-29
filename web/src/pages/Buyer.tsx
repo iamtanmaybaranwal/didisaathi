@@ -1,4 +1,5 @@
 import { useEffect, useState } from "react";
+import Icon from "../components/Icon";
 import { Card, Empty, PageTitle, Progress, SimLabel, useToast } from "../components/ui";
 import { post } from "../lib/api";
 import { hiDate, inr } from "../lib/format";
@@ -96,7 +97,7 @@ export default function Buyer() {
                       <SimLabel>TEST MODE · असली पैसा नहीं</SimLabel>
                       <span className="text-sm font-semibold">{inr(o.payment.amount_paise)} · {o.payment.status}</span>
                       {o.payment.status !== "paid" ? <a className="btn-primary !py-1.5" href={o.payment.link_url} target="_blank" rel="noreferrer">Pay (test) ↗</a> : null}
-                      {o.invoice_url ? <a className="btn-soft !py-1.5" href={o.invoice_url} target="_blank" rel="noreferrer">📄 Invoice</a> : null}
+                      {o.invoice_url ? <a className="btn-soft !py-1.5" href={o.invoice_url} target="_blank" rel="noreferrer"><Icon name="file" size={15} /> Invoice</a> : null}
                     </div>
                   ) : null}
                 </div>

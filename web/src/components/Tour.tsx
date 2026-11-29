@@ -1,6 +1,7 @@
 import { createContext, useCallback, useContext, useEffect, useState, type ReactNode } from "react";
 import { useNavigate } from "react-router-dom";
 import { setTourDone, TOUR_STEPS, tourDone } from "../lib/tourSteps";
+import Icon from "./Icon";
 
 interface TourCtx {
   start: (at?: number) => void;
@@ -69,7 +70,7 @@ export function TourProvider({ children }: { children: ReactNode }) {
         <div role="dialog" aria-modal="false" aria-labelledby="tour-title"
           className="pop fixed bottom-4 left-1/2 z-[60] w-[min(440px,calc(100%-32px))] -translate-x-1/2 rounded-3xl bg-white p-5 shadow-2xl ring-2 ring-pink-300 sm:left-auto sm:right-6 sm:translate-x-0">
           <div className="flex items-center justify-between text-xs font-semibold text-mauve">
-            <span>🧭 टूर · Tour · {step + 1} / {TOUR_STEPS.length}</span>
+            <span className="inline-flex items-center gap-1.5"><Icon name="compass" size={14} /> टूर · Tour · {step + 1} / {TOUR_STEPS.length}</span>
             <button className="rounded-full px-2 py-0.5 hover:bg-pink-50" onClick={finish} aria-label="Skip the tour">छोड़ें · Skip ✕</button>
           </div>
           <div className="mt-2 h-1.5 w-full overflow-hidden rounded-full bg-pink-100">

@@ -1,18 +1,19 @@
 import { useMemo, useState } from "react";
 import { Link, useNavigate, useParams } from "react-router-dom";
+import Icon, { type IconName } from "../components/Icon";
 import { Card, Empty, Json, Loading, PageTitle, StageChip } from "../components/ui";
 import { time } from "../lib/format";
 import { useApi } from "../lib/useApi";
 
-const KIND: Record<string, { icon: string; cls: string; label: string }> = {
-  event: { icon: "⚡", cls: "bg-sky-50 text-sky-700 ring-sky-200", label: "event" },
-  node: { icon: "◆", cls: "bg-pink-600 text-white ring-pink-600", label: "node" },
-  tool: { icon: "🛠", cls: "bg-white text-rose-ink ring-pink-200", label: "tool call" },
-  message: { icon: "💬", cls: "bg-pink-50 text-pink-700 ring-pink-200", label: "message" },
-  plan: { icon: "🧭", cls: "bg-fuchsia-50 text-fuchsia-700 ring-fuchsia-200", label: "plan" },
-  retry: { icon: "↻", cls: "bg-amber-50 text-amber-700 ring-amber-300", label: "retry" },
-  fallback: { icon: "⤵", cls: "bg-orange-50 text-orange-700 ring-orange-300", label: "fallback" },
-  error: { icon: "⛔", cls: "bg-rose-50 text-rose-700 ring-rose-300", label: "error" },
+const KIND: Record<string, { icon: IconName; cls: string; label: string }> = {
+  event: { icon: "zap", cls: "bg-sky-50 text-sky-700 ring-sky-200", label: "event" },
+  node: { icon: "diamond", cls: "bg-pink-600 text-white ring-pink-600", label: "node" },
+  tool: { icon: "wrench", cls: "bg-white text-rose-ink ring-pink-200", label: "tool call" },
+  message: { icon: "message", cls: "bg-pink-50 text-pink-700 ring-pink-200", label: "message" },
+  plan: { icon: "map", cls: "bg-fuchsia-50 text-fuchsia-700 ring-fuchsia-200", label: "plan" },
+  retry: { icon: "retry", cls: "bg-amber-50 text-amber-700 ring-amber-300", label: "retry" },
+  fallback: { icon: "fallback", cls: "bg-orange-50 text-orange-700 ring-orange-300", label: "fallback" },
+  error: { icon: "error", cls: "bg-rose-50 text-rose-700 ring-rose-300", label: "error" },
 };
 
 const GRAPH = ["intake", "quote", "capacity_check", "allocate", "track", "recover", "qc", "dispatch", "collect_payment", "payout", "close"];
@@ -78,7 +79,7 @@ export default function Trace() {
       <div className="flex flex-wrap items-center gap-1">
         {Object.entries(KIND).map(([k, v]) => (
           <button key={k} onClick={() => { const n = new Set(kinds); n.has(k) ? n.delete(k) : n.add(k); setKinds(n); }}
-            className={`chip ring-1 ${kinds.has(k) ? v.cls : "bg-white text-gray-400 ring-gray-200"}`}>{v.icon} {v.label}</button>
+            className={`chip ring-1 ${kinds.has(k) ? v.cls : "bg-white text-gray-400 ring-gray-200"}`}><Icon name={v.icon} size={12} /> {v.label}</button>
         ))}
         <label className="ml-2 flex items-center gap-1 text-xs font-semibold text-mauve">
           <input type="checkbox" className="accent-pink-600" checked={onlyIssues} onChange={(e) => setOnlyIssues(e.target.checked)} /> only recovery steps
@@ -94,7 +95,7 @@ export default function Trace() {
                 return (
                   <li key={r.id} className="pop">
                     <div className="flex flex-wrap items-center gap-1.5 text-sm">
-                      <span className={`chip ring-1 ${k.cls}`}>{k.icon} {k.label}</span>
+                      <span className={`chip ring-1 ${k.cls}`}><Icon name={k.icon} size={12} /> {k.label}</span>
                       <b className="font-mono text-[13px]">{r.name}</b>
                       {r.status !== "ok" ? <span className="chip bg-amber-100 text-amber-800">{r.status}</span> : null}
                       <span className="ml-auto text-[11px] text-mauve">{time(r.at)}{r.duration_ms ? ` · ${r.duration_ms} ms` : ""}</span>

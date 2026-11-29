@@ -1,5 +1,6 @@
 import { useState, type ReactNode } from "react";
 import { STAGES, RISK, stageLabel } from "../lib/format";
+import Icon from "./Icon";
 
 export function Bi({ hi, en, className = "" }: { hi: ReactNode; en?: ReactNode; className?: string }) {
   return (
@@ -126,7 +127,7 @@ export function Empty({ hi, en }: { hi: string; en: string }) {
 
 export function ErrorBox({ error }: { error: string | null }) {
   if (!error) return null;
-  return <div className="rounded-2xl bg-rose-50 p-3 text-sm text-rose-700 ring-1 ring-rose-200">⚠ {error}</div>;
+  return <div className="flex items-center gap-2 rounded-2xl bg-rose-50 p-3 text-sm text-rose-700 ring-1 ring-rose-200"><Icon name="alert" size={16} /> {error}</div>;
 }
 
 export function Loading() {

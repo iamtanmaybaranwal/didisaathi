@@ -28,14 +28,14 @@ export const TOUR_STEPS: TourStep[] = [
   },
   {
     id: "simulator", route: "/simulator", target: "phone-buyer", hi: "फ़ोन सिम्युलेटर", en: "Phone Simulator",
-    body: "Every person has a phone here: the buyer, Kiran didi (leader) and 12 didis. Type in the box, or hold 🎤 and speak "
+    body: "Every person has a phone here: the buyer, Kiran didi (leader) and 12 didis. Type in the box, or hold the mic button and speak "
       + "Hindi. Start an order from the buyer's phone (the first one) by sending:",
     say: "500 कपड़े के थैले चाहिए, 10 दिन में",
   },
   {
     id: "quote", route: "/simulator", target: "phone-leader", hi: "सही दाम पर लीडर की हाँ", en: "Leader approves the fair price",
     body: "Kiran didi's phone gets the price breakup (material ₹38 + labour ₹25 + overhead ₹4 = ₹74 a bag, instead of the old ₹55). "
-      + "Tap ▶ सुनें to hear it, then tap हाँ. Then tap हाँ on the buyer's phone to accept the quote.",
+      + "Tap सुनें to hear it, then tap हाँ. Then tap हाँ on the buyer's phone to accept the quote.",
   },
   {
     id: "split", route: "/simulator", target: "phone-leader", hi: "काम का बँटवारा", en: "Work split",
@@ -59,7 +59,7 @@ export const TOUR_STEPS: TourStep[] = [
   },
   {
     id: "ledger", route: "/ledger", target: "page", hi: "हिसाब", en: "Ledger",
-    body: "Each didi's orders, pieces and earnings. Open a didi and press ▶ to hear her statement. On her phone, the मेरा हिसाब "
+    body: "Each didi's orders, pieces and earnings. Open a didi and press Play statement to hear it. On her phone, the मेरा हिसाब "
       + "button plays only her own record.",
   },
   {
@@ -69,7 +69,7 @@ export const TOUR_STEPS: TourStep[] = [
   {
     id: "settings", route: "/settings", target: "page", hi: "सेटिंग और ड्रिल", en: "Settings and failure drills",
     body: "Change the wage, margin and product recipe. Switch on a failure drill (for example, speech off) and the agent keeps "
-      + "going with text and buttons. 🧹 Start fresh clears everything; it needs the admin password.",
+      + "going with text and buttons. Start fresh clears everything; it needs the admin password.",
   },
   {
     id: "done", route: "/guide", target: "nav-guide", hi: "बस इतना ही!", en: "That's it!",

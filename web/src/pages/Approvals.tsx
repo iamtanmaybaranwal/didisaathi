@@ -1,5 +1,6 @@
 import { useState } from "react";
 import { Link } from "react-router-dom";
+import Icon from "../components/Icon";
 import { Card, Empty, ErrorBox, Loading, PageTitle, useToast } from "../components/ui";
 import { post } from "../lib/api";
 import { APPROVAL_LABEL, dt, hiDate, inr } from "../lib/format";
@@ -61,7 +62,7 @@ export function ApprovalCard({ a, toast, compact = false }: { a: any; toast: (m:
   return (
     <div className="card pop border-l-4 border-pink-500 p-4">
       <div className="flex flex-wrap items-center gap-2">
-        <span className="chip bg-pink-600 text-white">✋ {label.en}</span>
+        <span className="chip bg-pink-600 text-white">{label.en}</span>
         <span className="hi font-bold">{label.hi}</span>
         {!compact && a.order ? <Link to={`/orders/${a.order.id}`} className="text-xs font-semibold text-pink-700 underline">{a.order.qty} {a.order.product?.name_hi_plural} · {a.order.buyer?.name}</Link> : null}
         <span className="ml-auto text-xs text-mauve">{dt(a.created_at)}</span>
@@ -70,7 +71,7 @@ export function ApprovalCard({ a, toast, compact = false }: { a: any; toast: (m:
       <div className="mt-3 flex flex-wrap items-center gap-1 text-xs">
         {a.approvers.map((p: any) => (
           <span key={p.id} className={`chip ring-1 ${p.vote === "yes" ? "bg-emerald-50 text-emerald-700 ring-emerald-200" : p.vote === "no" ? "bg-rose-50 text-rose-700 ring-rose-200" : "bg-white text-mauve ring-pink-100"}`}>
-            {p.is_leader ? "👑" : ""}{p.name} {p.vote === "yes" ? "✓" : p.vote === "no" ? "✗" : "…"}
+            {p.is_leader ? <Icon name="crown" size={12} /> : null}{p.name} {p.vote === "yes" ? "✓" : p.vote === "no" ? "✗" : "…"}
           </span>
         ))}
       </div>

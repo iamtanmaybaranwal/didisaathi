@@ -1,6 +1,7 @@
 import { useEffect, useState } from "react";
 import { Link, useParams } from "react-router-dom";
 import { ApprovalCard } from "./Approvals";
+import Icon from "../components/Icon";
 import { BurnUp, Card, Empty, ErrorBox, Loading, PageTitle, Progress, RiskBadge, SimLabel, StageStepper, useToast } from "../components/ui";
 import { post } from "../lib/api";
 import { hiDate, inr, SUBSTAGE, time } from "../lib/format";
@@ -30,7 +31,7 @@ function Costing({ c }: { c: any }) {
       </div>
       {c.old_below_cost ? (
         <p className="hi mt-2 rounded-2xl bg-rose-50 px-3 py-2 text-sm font-semibold text-rose-700 ring-1 ring-rose-200">
-          ⚠ आप घाटे में बेच रही थीं · old price was {inr(c.old_loss_per_piece_paise)} below cost per piece
+          आप घाटे में बेच रही थीं · old price was {inr(c.old_loss_per_piece_paise)} below cost per piece
         </p>
       ) : null}
       <div className="mt-4 flex h-4 overflow-hidden rounded-full">
@@ -163,8 +164,8 @@ export default function OrderDetail() {
       <PageTitle hi={`${o.qty ?? "?"} ${o.product?.name_hi_plural ?? "ऑर्डर"}`} en={`${o.buyer?.name} · due ${hiDate(o.deadline)}${o.original_deadline && o.deadline !== o.original_deadline ? ` (was ${hiDate(o.original_deadline)})` : ""} · ${o.id}`}
         right={
           <div className="flex flex-wrap gap-2">
-            <Link to={`/trace/${o.id}`} className="btn-soft">🧠 Agent trace</Link>
-            {["payout", "closed"].includes(o.stage) ? <Link to={`/orders/${o.id}/payout`} className="btn-primary">💰 Payout</Link> : null}
+            <Link to={`/trace/${o.id}`} className="btn-soft"><Icon name="activity" size={16} /> Agent trace</Link>
+            {["payout", "closed"].includes(o.stage) ? <Link to={`/orders/${o.id}/payout`} className="btn-primary">Payout</Link> : null}
           </div>
         } />
       <Card>
@@ -196,7 +197,7 @@ export default function OrderDetail() {
             <span className={`chip ${pay.status === "paid" ? "bg-emerald-100 text-emerald-800" : "bg-amber-100 text-amber-800"}`}>{pay.status}</span>
             <span className="text-mauve">{pay.provider}</span>
             <a className="btn-soft" href={pay.link_url} target="_blank" rel="noreferrer">Open payment link ↗</a>
-            {o.invoice_url ? <a className="btn-soft" href={o.invoice_url} target="_blank" rel="noreferrer">📄 Invoice PDF</a> : null}
+            {o.invoice_url ? <a className="btn-soft" href={o.invoice_url} target="_blank" rel="noreferrer"><Icon name="file" size={15} /> Invoice PDF</a> : null}
             {pay.status !== "paid" && pay.provider === "mock" ? <button className="btn-primary" onClick={markPaid}>Simulate buyer pays</button> : null}
           </div>
         </Card>
