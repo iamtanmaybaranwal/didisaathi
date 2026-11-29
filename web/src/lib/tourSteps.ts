@@ -39,7 +39,7 @@ export const TOUR_STEPS: TourStep[] = [
   },
   {
     id: "split", route: "/simulator", target: "phone-leader", hi: "काम का बँटवारा", en: "Work split",
-    body: "The didis marked AUTO answer routine questions by themselves. Kiran didi then gets the split: each didi's pieces by "
+    body: "Didis on Auto answer routine questions by themselves; switch to \"You answer\" at the top of the Simulator to tap every reply yourself. Kiran didi then gets the split: each didi's pieces by "
       + "capacity and track record. You can edit it by typing \"सुनीता को 10 कम\", or tap हाँ to send everyone her task.",
   },
   {

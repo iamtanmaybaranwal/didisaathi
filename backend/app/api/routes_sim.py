@@ -148,6 +148,28 @@ def _save_inbound(s: Session, party, text, button_id, browser_transcript, ivr_di
     return message_dict(m)
 
 
+class AutopilotIn(BaseModel):
+    on: bool
+
+
+@router.post("/sim/autopilot")
+def sim_autopilot(body: AutopilotIn, s: Session = Depends(get_db)):
+    """Switch the demo autopilot for every didi at once (the leader's approvals are never automatic)."""
+    g = s.execute(select(Group).order_by(Group.created_at)).scalars().first()
+    if g is None:
+        raise HTTPException(404, "no group yet")
+    n = 0
+    for m in common.active_members(s, g.id):
+        m.autopilot = body.on
+        n += 1
+    audit.append(s, actor="system", action="simulator.autopilot", entity="group", entity_id=g.id,
+                 data={"on": body.on, "members": n})
+    from ..bus import bus
+
+    bus.publish("changed", {"event": "autopilot"})
+    return {"on": body.on, "members": n}
+
+
 # ---------- buyer page ----------
 
 @router.get("/buyers")

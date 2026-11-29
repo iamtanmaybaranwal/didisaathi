@@ -2,7 +2,7 @@ import { useEffect, useMemo, useRef, useState } from "react";
 import { PageTitle, SimLabel, useToast } from "../components/ui";
 import AdminReset from "../components/AdminReset";
 import Icon from "../components/Icon";
-import { get, postForm, put } from "../lib/api";
+import { get, post, postForm, put } from "../lib/api";
 import { ASK_LABEL, time } from "../lib/format";
 import { useLive } from "../lib/live";
 import { useApi } from "../lib/useApi";
@@ -147,8 +147,10 @@ function PhoneCard({ p, autoplay, focus, onFocus, toast }: { p: Phone; autoplay:
             <p className="truncate text-[10px] opacity-90">{p.name_en} · {p.channel === "whatsapp" ? "real WhatsApp ↔ mirrored" : ivr ? "SIMULATED CALL (IVR)" : "SIMULATOR"}</p>
           </div>
           {p.type === "member" ? (
-            <button onClick={(e) => { e.stopPropagation(); toggleAuto(); }} className={`rounded-full px-2 py-0.5 text-[10px] font-bold ${p.autopilot ? "bg-white text-pink-700" : "bg-white/20"}`} title="Demo autopilot answers routine questions (never approvals)">
-              {p.autopilot ? "AUTO" : "MANUAL"}
+            <button onClick={(e) => { e.stopPropagation(); toggleAuto(); }}
+              className={`rounded-full px-2 py-0.5 text-[10px] font-bold ring-1 ring-white/60 ${p.autopilot ? "bg-white text-pink-700" : "bg-amber-300 text-amber-950"}`}
+              title={p.autopilot ? "Answers routine questions by herself. Tap to answer yourself." : "You answer for her. Tap to let her answer by herself."}>
+              {p.autopilot ? "ऑटो · Auto" : "खुद · You"}
             </button>
           ) : null}
         </div>
@@ -191,6 +193,21 @@ export default function Simulator() {
   const [autoplay, setAutoplay] = useState(false);
   const [focus, setFocus] = useState<string | null>(null);
   const { show, node } = useToast();
+  const [switching, setSwitching] = useState(false);
+  const members = (phones ?? []).filter((p) => p.type === "member");
+  const autoCount = members.filter((p) => p.autopilot).length;
+  const setAllAuto = async (on: boolean) => {
+    setSwitching(true);
+    try {
+      await post("/api/sim/autopilot", { on });
+      show(on ? "दीदियाँ अब खुद जवाब देंगी · didis answer by themselves" : "अब आप हर दीदी का जवाब देंगी · you answer for every didi");
+      reload();
+    } catch (e: any) {
+      show(e.message, "err");
+    } finally {
+      setSwitching(false);
+    }
+  };
   const list = useMemo(() => {
     const ps = phones ?? [];
     const sorted = [...ps].sort((a, b) => rank(a) - rank(b));
@@ -216,10 +233,30 @@ export default function Simulator() {
             <AdminReset toast={show} onDone={reload} />
           </div>
         } />
-      <p className="mb-4 rounded-2xl bg-white/70 p-3 text-xs text-mauve ring-1 ring-pink-100">
-        <b>AUTO</b> phones answer routine questions (capacity, task offers, daily counts) so a 10-day order fits in a 3-minute demo. Approvals, payout votes and quality decisions are always made by a person.
-        Every auto reply is labelled AUTOPILOT. Voice uses Sarvam when configured, otherwise the browser's Hindi voice.
-      </p>
+      <div className="card mb-4 flex flex-col gap-3 p-4 md:flex-row md:items-center">
+        <div className="min-w-0 flex-1">
+          <p className="hi text-sm font-bold text-rose-ink">दीदियों के जवाब कौन देगा? · Who answers for the didis?</p>
+          <p className="mt-0.5 text-xs text-mauve">
+            <b>Auto:</b> the 12 didis answer routine questions by themselves (daily capacity, accepting a task, the evening count), so a
+            10-day order fits in a few minutes. <b>You:</b> nothing happens until you tap हाँ / नहीं or type on each didi's phone.
+            The leader's approvals, payout votes and quality decisions are never automatic. Each phone also has its own
+            Auto / You switch.
+          </p>
+        </div>
+        <div className="flex shrink-0 items-center gap-1 rounded-2xl bg-pink-50 p-1 ring-1 ring-pink-200" role="group" aria-label="Didi replies">
+          <button disabled={switching} onClick={() => setAllAuto(true)}
+            className={`rounded-xl px-3 py-2 text-sm font-bold transition ${autoCount === members.length && members.length ? "bg-pink-600 text-white shadow" : "text-pink-700 hover:bg-white"}`}>
+            ऑटो · Auto
+          </button>
+          <button disabled={switching} onClick={() => setAllAuto(false)}
+            className={`rounded-xl px-3 py-2 text-sm font-bold transition ${autoCount === 0 && members.length ? "bg-amber-400 text-amber-950 shadow" : "text-pink-700 hover:bg-white"}`}>
+            खुद दें · You answer
+          </button>
+        </div>
+        {members.length && autoCount > 0 && autoCount < members.length ? (
+          <span className="text-xs font-semibold text-mauve">{autoCount}/{members.length} on Auto</span>
+        ) : null}
+      </div>
       <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4">
         {list.map((p) => <PhoneCard key={p.key} p={p} autoplay={autoplay} focus={focus === p.key} onFocus={() => setFocus(p.key)} toast={show} />)}
       </div>

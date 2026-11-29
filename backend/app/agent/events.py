@@ -92,8 +92,8 @@ def handle_job(s, event: dict) -> None:
     if kind == "autopilot_reply":
         m = s.get(Member, payload.get("member_id"))
         a = s.get(Ask, payload.get("ask_id"))
-        if m is None or a is None:
-            return
+        if m is None or a is None or not m.autopilot:
+            return  # switched to manual after the reply was scheduled: the person answers herself
         text = autopilot.compose_reply(s, m, a)
         if not text:
             return
