@@ -70,6 +70,8 @@ def _send_whatsapp(m: Message, party: Member | Buyer, voice: bool) -> None:
             ext = whatsapp.send(party.phone, m.text, audio_file, [Button(**b) for b in m.buttons])
             m.entities = {**(m.entities or {}), "wa_message_id": ext}
             return
+        except whatsapp.AuthError as e:
+            raise RuntimeError(f"whatsapp token problem, not retrying: {e}") from e
         except Exception as e:  # noqa: BLE001
             last = e
             trace("retry", "whatsapp_send", {"message": m.id, "attempt": attempt + 1}, {"error": str(e)[:200]},
@@ -82,10 +84,12 @@ def send(s: Session, party: Member | Buyer, text: str, *, order_id: str | None =
          labels: list[str] | None = None, voice: bool = True, buttons: list[dict] | None = None) -> Message:
     ptype = "member" if isinstance(party, Member) else "buyer"
     channel = party.channel or "simulator"
+    lbls = list(labels or [])
     if channel == "whatsapp" and not (whatsapp.enabled() and party.phone):
         channel = "simulator"
+        if whatsapp.auth_paused():
+            lbls.append("FALLBACK: WhatsApp token expired → simulator")
     btns = buttons if buttons is not None else buttons_for(party, ask)
-    lbls = list(labels or [])
     if channel == "ivr":
         lbls.append(ivr_mock.LABEL)
     m = Message(direction="out", channel=channel, party_type=ptype, member_id=party.id if ptype == "member" else None,

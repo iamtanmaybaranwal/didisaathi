@@ -1,8 +1,7 @@
 # दीदी साथी · Didi Saathi
 
-A Hindi voice agent that runs a women's self-help group (SHG) bulk order from quote to payout, built for
-**Tech4Bharat 2026, problem statement 8.1**. It works over WhatsApp voice notes, a 12-phone web simulator,
-and an IVR mock for didis without smartphones.
+A Hindi voice agent that runs a women's self-help group (SHG) bulk order from quote to payout.
+It works over WhatsApp voice notes, a 12-phone web simulator, and an IVR mock for didis without smartphones.
 
 - **Fair price:** material + labour + overhead + margin, with the formula shown (old ₹55 → fair ₹74 per bag).
 - **Fair split:** work is divided by capacity × reliability, and the leader approves it.

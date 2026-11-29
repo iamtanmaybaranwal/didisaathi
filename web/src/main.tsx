@@ -7,6 +7,7 @@ import { LiveProvider } from "./lib/live";
 import Approvals from "./pages/Approvals";
 import Audit from "./pages/Audit";
 import Buyer from "./pages/Buyer";
+import Guide from "./pages/Guide";
 import LeaderHome from "./pages/LeaderHome";
 import Ledger from "./pages/Ledger";
 import Operator from "./pages/Operator";
@@ -34,6 +35,7 @@ createRoot(document.getElementById("root")!).render(
             <Route path="/operator" element={<Operator />} />
             <Route path="/simulator" element={<Simulator />} />
             <Route path="/settings" element={<Settings />} />
+            <Route path="/guide" element={<Guide />} />
             <Route path="*" element={<LeaderHome />} />
           </Route>
         </Routes>

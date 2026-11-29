@@ -97,11 +97,11 @@ def put_product(pid: str, body: ProductIn, s: Session = Depends(get_db), who: Ac
 
 
 @router.post("/products/{pid}/photo")
-async def product_photo(pid: str, file: UploadFile = File(...), s: Session = Depends(get_db)):
+def product_photo(pid: str, file: UploadFile = File(...), s: Session = Depends(get_db)):
     p = s.get(Product, pid)
     if p is None:
         raise HTTPException(404, "product not found")
-    data = await file.read()
+    data = file.file.read()
     if len(data) > 8_000_000:
         raise HTTPException(413, "photo too large (max 8 MB)")
     ext = ".png" if (file.content_type or "").endswith("png") else ".jpg"

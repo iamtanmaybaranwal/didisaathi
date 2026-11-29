@@ -96,7 +96,7 @@ class Doc(FPDF):
     def footer(self):
         self.set_text_color(*MUTED)
         y = self.h - 14
-        self.txt(self.W - 20, 5, "दीदी साथी · Didi Saathi · Tech4Bharat 2026 prototype", x=self.l_margin, y=y, size=8)
+        self.txt(self.W - 20, 5, "दीदी साथी · Didi Saathi", x=self.l_margin, y=y, size=8)
         self.txt(20, 5, str(self.page_no()), x=self.w - self.r_margin - 20, y=y, size=8, align="R")
 
     def para(self, text: str, size: float = 11, bold: bool = False, color=INK):

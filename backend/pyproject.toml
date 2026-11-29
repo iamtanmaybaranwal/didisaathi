@@ -1,7 +1,7 @@
 [project]
 name = "didi-saathi"
 version = "0.1.0"
-description = "Didi Saathi: a Hindi voice agent that runs a women's SHG bulk order from quote to payout (Tech4Bharat 2026, PS 8.1)"
+description = "Didi Saathi: a Hindi voice agent that runs a women's SHG bulk order from quote to payout"
 requires-python = ">=3.12"
 dependencies = [
   "fastapi>=0.115",

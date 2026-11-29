@@ -12,7 +12,7 @@ export function Bi({ hi, en, className = "" }: { hi: ReactNode; en?: ReactNode; 
 
 export function PageTitle({ hi, en, right }: { hi: string; en: string; right?: ReactNode }) {
   return (
-    <div className="mb-5 flex flex-wrap items-end justify-between gap-3">
+    <div className="mb-5 flex flex-wrap items-end justify-between gap-3" data-tour="page">
       <div>
         <h1 className="font-display text-3xl font-bold leading-tight text-pink-700">{hi}</h1>
         <p className="text-sm font-medium text-mauve">{en}</p>

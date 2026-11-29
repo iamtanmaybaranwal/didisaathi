@@ -4,6 +4,8 @@ import { getActor, post, setActor } from "../lib/api";
 import { dt } from "../lib/format";
 import { useLive } from "../lib/live";
 import { useApi } from "../lib/useApi";
+import ServerWaking from "./ServerWaking";
+import { TourProvider } from "./Tour";
 
 const NAV = [
   { to: "/", hi: "होम", en: "Home", icon: "🏠" },
@@ -15,6 +17,7 @@ const NAV = [
   { to: "/buyer", hi: "ख़रीदार", en: "Buyer", icon: "🛍️" },
   { to: "/operator", hi: "जनAI कैफ़े", en: "Operator", icon: "🧑‍💻" },
   { to: "/settings", hi: "सेटिंग", en: "Settings", icon: "⚙️" },
+  { to: "/guide", hi: "कैसे करें", en: "Steps to do", icon: "🧭" },
 ];
 
 function DemoBar() {
@@ -37,7 +40,7 @@ function DemoBar() {
     </span>
   );
   return (
-    <div className="border-b border-pink-200/70 bg-white/60 backdrop-blur">
+    <div className="border-b border-pink-200/70 bg-white/60 backdrop-blur" data-tour="demobar">
       <div className="mx-auto flex max-w-7xl flex-wrap items-center gap-2 px-4 py-2 text-xs">
         <span className={`chip ${connected ? "bg-pink-600 text-white" : "bg-gray-200 text-gray-600"}`}>
           {connected ? "● LIVE" : "○ offline"}
@@ -46,7 +49,7 @@ function DemoBar() {
         <span className="font-semibold text-rose-ink">🕖 {dt(h.now)}</span>
         {h.offset_hours ? <span className="chip bg-amber-50 text-amber-700 ring-1 ring-amber-200">time-warp +{h.offset_hours}h</span> : null}
         {h.demo_mode ? (
-          <span className="flex items-center gap-1">
+          <span className="flex items-center gap-1" data-tour="warp">
             <button disabled={busy} className="btn-soft !px-2 !py-1 !text-xs" onClick={() => warp(1)}>+1 घंटा</button>
             <button disabled={busy} className="btn-soft !px-2 !py-1 !text-xs" onClick={() => warp(24)}>+1 दिन</button>
             <button disabled={busy} className="btn-soft !px-2 !py-1 !text-xs" onClick={() => warp(72)}>+3 दिन</button>
@@ -74,6 +77,7 @@ export default function Layout() {
     window.location.reload();
   };
   return (
+    <TourProvider>
     <div className="min-h-screen">
       <DemoBar />
       <header className="sticky top-0 z-30 border-b border-pink-200/60 bg-white/80 backdrop-blur">
@@ -87,8 +91,8 @@ export default function Layout() {
           </NavLink>
           <nav className="ml-4 hidden flex-1 flex-wrap gap-1 lg:flex">
             {NAV.map((n) => (
-              <NavLink key={n.to} to={n.to} end={n.to === "/"}
-                className={({ isActive }) => `rounded-2xl px-3 py-1.5 text-center leading-tight transition ${isActive ? "bg-pink-600 text-white shadow-md shadow-pink-600/25" : "text-rose-ink hover:bg-pink-50"}`}>
+              <NavLink key={n.to} to={n.to} end={n.to === "/"} data-tour={n.to === "/guide" ? "nav-guide" : undefined}
+                className={({ isActive }) => `rounded-2xl px-3 py-1.5 text-center leading-tight transition ${isActive ? "bg-pink-600 text-white shadow-md shadow-pink-600/25" : n.to === "/guide" ? "text-pink-700 ring-1 ring-pink-300 hover:bg-pink-50" : "text-rose-ink hover:bg-pink-50"}`}>
                 <span className="hi block text-sm font-semibold">{n.hi}</span>
                 <span className="block text-[10px] opacity-75">{n.en}</span>
               </NavLink>
@@ -120,8 +124,10 @@ export default function Layout() {
         <Outlet />
       </main>
       <footer className="mx-auto max-w-7xl px-4 pb-8 text-center text-xs text-mauve/80">
-        Tech4Bharat 2026 · PS 8.1 prototype · money math in plain Python · every simulated integration is labelled
+        Didi Saathi prototype · money math in plain Python · every simulated integration is labelled
       </footer>
+      <ServerWaking />
     </div>
+    </TourProvider>
   );
 }

@@ -1,4 +1,4 @@
-﻿# Didi Saathi: build spec (Tech4Bharat 2026, PS 8.1)
+﻿# Didi Saathi: build spec
 
 This file keeps the parts of our build plan that the code depends on, plus the **Decisions** list made during the build.
 

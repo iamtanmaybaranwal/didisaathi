@@ -8,6 +8,7 @@ import logging
 import time
 
 from fastapi import APIRouter, Depends, HTTPException, Query, Request
+from fastapi.concurrency import run_in_threadpool
 from fastapi.responses import PlainTextResponse, StreamingResponse
 from pydantic import BaseModel
 from sqlalchemy import select
@@ -54,7 +55,8 @@ def health():
         "integrations": {
             "gemini": {"configured": settings.gemini_enabled, "model": settings.gemini_model},
             "sarvam": {"configured": settings.sarvam_enabled},
-            "whatsapp": {"configured": settings.whatsapp_enabled},
+            "whatsapp": {"configured": settings.whatsapp_enabled and not whatsapp.auth_paused(),
+                         "problem": whatsapp.auth_status()},
             "razorpay": {"configured": settings.razorpay_enabled},
         },
         "drills": {k: getattr(drills, k) for k in ("stt_off", "tts_off", "llm_off", "whatsapp_off")},
@@ -166,6 +168,11 @@ async def wa_inbound(request: Request):
         payload = json.loads(body or b"{}")
     except json.JSONDecodeError:
         return {"ok": True}
+    # database work runs in a worker thread so a busy database never freezes the server
+    return await run_in_threadpool(_store_wa_messages, payload)
+
+
+def _store_wa_messages(payload: dict) -> dict:
     accepted = 0
     for im in whatsapp.parse_inbound(payload):
         ents = {"wa_media_id": im.media_id, "mime": im.media_mime} if im.media_id else {}
@@ -200,6 +207,10 @@ async def rzp_webhook(request: Request):
     if j.get("event") != "payment_link.paid":
         return {"ok": True, "ignored": j.get("event")}
     ref = (((j.get("payload") or {}).get("payment_link") or {}).get("entity") or {}).get("reference_id")
+    return await run_in_threadpool(_mark_rzp_paid, ref)
+
+
+def _mark_rzp_paid(ref: str | None) -> dict:
     with dbs.session_scope() as s:
         p = s.get(Payment, ref) if ref else None
         if p is None or p.status == "paid":

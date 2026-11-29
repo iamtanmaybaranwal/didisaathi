@@ -5,6 +5,7 @@ import html
 import uuid
 
 from fastapi import APIRouter, Depends, File, Form, HTTPException, UploadFile
+from fastapi.concurrency import run_in_threadpool
 from fastapi.responses import HTMLResponse
 from pydantic import BaseModel, Field
 from sqlalchemy import select
@@ -17,7 +18,7 @@ from ..agent.tools.messaging import message_dict
 from ..channels import ivr_mock
 from ..config import settings
 from ..db.models import Buyer, Group, Member, Message, Operator, Order, Payment, Product
-from ..db.session import get_db
+from ..db.session import get_db, session_scope
 from ..domain.money import fmt_inr
 from ..voice.audio import ext_for
 from .deps import Actor, actor, run_event
@@ -73,7 +74,28 @@ def sim_messages(party: str, limit: int = 60, s: Session = Depends(get_db)):
 async def sim_inbound(party: str = Form(...), text: str = Form(""), button_id: str | None = Form(None),
                       browser_transcript: str | None = Form(None), ivr_digits: str | None = Form(None),
                       reply_to_ask: str | None = Form(None), audio: UploadFile | None = File(None),
-                      image: UploadFile | None = File(None), s: Session = Depends(get_db)):
+                      image: UploadFile | None = File(None)):
+    # read uploads here (async), then do all database work in a worker thread so a busy database
+    # never blocks the event loop (which would freeze every other request)
+    audio_data = await audio.read() if audio is not None else b""
+    image_data = await image.read() if image is not None else b""
+    return await run_in_threadpool(
+        _sim_inbound_sync, party, text, button_id, browser_transcript, ivr_digits, reply_to_ask,
+        audio_data, (audio.content_type if audio is not None else None),
+        image_data, (image.content_type if image is not None else None))
+
+
+def _sim_inbound_sync(party, text, button_id, browser_transcript, ivr_digits, reply_to_ask,
+                      audio_data: bytes, audio_ctype, image_data: bytes, image_ctype):
+    with session_scope() as s:
+        out = _save_inbound(s, party, text, button_id, browser_transcript, ivr_digits, reply_to_ask,
+                            audio_data, audio_ctype, image_data, image_ctype)
+    events.submit({"type": "inbound", "message_id": out["id"]})
+    return out
+
+
+def _save_inbound(s: Session, party, text, button_id, browser_transcript, ivr_digits, reply_to_ask,
+                  audio_data: bytes, audio_ctype, image_data: bytes, image_ctype) -> dict:
     ptype, obj = _party(s, party)
     ents: dict = {}
     channel = "simulator"
@@ -95,24 +117,20 @@ async def sim_inbound(party: str = Form(...), text: str = Form(""), button_id: s
     audio_url = image_url = None
     d = settings.media_dir / "inbound"
     d.mkdir(parents=True, exist_ok=True)
-    if audio is not None:
-        data = await audio.read()
-        if len(data) > MAX_UPLOAD:
+    if audio_data:
+        if len(audio_data) > MAX_UPLOAD:
             raise HTTPException(413, "voice note too large")
-        if data:
-            mime = audio.content_type or "audio/webm"
-            p = d / f"{uuid.uuid4().hex}{ext_for(mime) if ext_for(mime) != '.bin' else '.webm'}"
-            p.write_bytes(data)
-            audio_url, ents["mime"] = f"/media/inbound/{p.name}", mime
-    if image is not None:
-        data = await image.read()
-        if len(data) > MAX_UPLOAD:
+        mime = audio_ctype or "audio/webm"
+        p = d / f"{uuid.uuid4().hex}{ext_for(mime) if ext_for(mime) != '.bin' else '.webm'}"
+        p.write_bytes(audio_data)
+        audio_url, ents["mime"] = f"/media/inbound/{p.name}", mime
+    if image_data:
+        if len(image_data) > MAX_UPLOAD:
             raise HTTPException(413, "photo too large")
-        if data:
-            ext = ".png" if (image.content_type or "").endswith("png") else ".jpg"
-            p = d / f"{uuid.uuid4().hex}{ext}"
-            p.write_bytes(data)
-            image_url = f"/media/inbound/{p.name}"
+        ext = ".png" if (image_ctype or "").endswith("png") else ".jpg"
+        p = d / f"{uuid.uuid4().hex}{ext}"
+        p.write_bytes(image_data)
+        image_url = f"/media/inbound/{p.name}"
     if not (text.strip() or audio_url or image_url or button_id):
         raise HTTPException(400, "empty message")
     if button_id and not text:
@@ -126,8 +144,7 @@ async def sim_inbound(party: str = Form(...), text: str = Form(""), button_id: s
                 audio_url=audio_url, image_url=image_url, entities=ents, labels=["SIMULATOR"] if channel != "ivr" else
                 [ivr_mock.LABEL], at=clock.now())
     s.add(m)
-    s.commit()
-    events.submit({"type": "inbound", "message_id": m.id})
+    s.flush()
     return message_dict(m)
 
 
@@ -193,7 +210,7 @@ def _operator(s: Session, who: Actor, operator_id: str | None) -> Operator:
 
 
 @router.post("/operator/members")
-async def operator_onboard(operator_id: str = Form(...), name: str = Form(...), phone: str = Form(...),
+def operator_onboard(operator_id: str = Form(...), name: str = Form(...), phone: str = Form(...),
                            name_en: str = Form(""), daily_capacity: int = Form(10), has_smartphone: bool = Form(True),
                            skills: str = Form("silai"), consent_audio: UploadFile | None = File(None),
                            s: Session = Depends(get_db), who: Actor = Depends(actor)):
@@ -210,7 +227,7 @@ async def operator_onboard(operator_id: str = Form(...), name: str = Form(...), 
         raise HTTPException(409, "this phone is already registered")
     consent_url = None
     if consent_audio is not None:
-        data = await consent_audio.read()
+        data = consent_audio.file.read()
         if data:
             d = settings.media_dir / "consent"
             d.mkdir(parents=True, exist_ok=True)
@@ -293,7 +310,7 @@ button:disabled{{background:#9ca3af}}.muted{{color:#9d4b73;font-size:14px}}.ok{{
 <span class="muted">{html.escape(prod.name_en if prod else '')}</span></p>
 <button id="b" {'disabled' if paid else ''} onclick="pay()">{'भुगतान हो चुका ✓' if paid else 'भुगतान करें (TEST MODE)'}</button>
 <div id="r" class="ok" style="display:{'block' if paid else 'none'}">भुगतान मिल गया। धन्यवाद! (SIMULATED)</div>
-<p class="muted">This is a simulated payment page for the Tech4Bharat prototype. No real money moves.</p></div></div>
+<p class="muted">This is a simulated payment page for the Didi Saathi prototype. No real money moves.</p></div></div>
 <script>async function pay(){{const b=document.getElementById('b');b.disabled=true;b.textContent='...';
 const r=await fetch('/api/payments/{pid}/mock-pay',{{method:'POST'}});if(r.ok){{b.textContent='भुगतान हो चुका ✓';document.getElementById('r').style.display='block'}}else{{b.disabled=false;b.textContent='फिर से कोशिश करें'}}}}</script></body></html>"""
     return HTMLResponse(body)

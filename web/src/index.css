@@ -63,5 +63,16 @@ body {
 
 @keyframes pop { from { transform: translateY(6px) scale(.98); opacity: 0 } to { transform: none; opacity: 1 } }
 .pop { animation: pop .25s ease-out; }
+/* guided tour: the element the current step talks about */
+.tour-highlight {
+  position: relative;
+  z-index: 40;
+  outline: 3px solid #db2777;
+  outline-offset: 4px;
+  border-radius: 1.25rem;
+  animation: tour-glow 1.6s ease-in-out infinite;
+}
+@keyframes tour-glow { 0%, 100% { box-shadow: 0 0 0 0 rgba(219,39,119,.35) } 50% { box-shadow: 0 0 0 12px rgba(219,39,119,0) } }
+
 @keyframes pulse-ring { 0% { box-shadow: 0 0 0 0 rgba(219,39,119,.45) } 100% { box-shadow: 0 0 0 14px rgba(219,39,119,0) } }
 .recording { animation: pulse-ring 1.2s infinite; }

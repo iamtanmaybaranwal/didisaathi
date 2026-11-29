@@ -56,7 +56,7 @@ async def lifespan(app: FastAPI):
 
 
 app = FastAPI(title="Didi Saathi API", version="0.1.0", lifespan=lifespan,
-              description="Hindi voice agent that runs a women's SHG bulk order from quote to payout (Tech4Bharat 2026, PS 8.1).")
+              description="Hindi voice agent that runs a women's SHG bulk order from quote to payout.")
 app.add_middleware(GZipMiddleware, minimum_size=1024)  # small payloads matter on patchy rural networks
 app.add_middleware(CORSMiddleware, allow_origins=["http://localhost:5173", "http://127.0.0.1:5173"],
                    allow_methods=["*"], allow_headers=["*"])

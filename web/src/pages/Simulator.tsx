@@ -136,7 +136,8 @@ function PhoneCard({ p, autoplay, focus, onFocus, toast }: { p: Phone; autoplay:
 
   const head = p.type === "buyer" ? "from-violet-600 to-fuchsia-600" : p.role === "leader" ? "from-pink-600 to-rose-600" : ivr ? "from-slate-600 to-slate-700" : "from-pink-400 to-pink-500";
   return (
-    <div className={`flex h-[520px] flex-col overflow-hidden rounded-[2rem] border-[6px] bg-pink-50 shadow-xl ${focus ? "border-pink-600" : "border-rose-ink/90"}`} onClick={onFocus}>
+    <div data-tour={p.type === "buyer" ? "phone-buyer" : p.role === "leader" ? "phone-leader" : undefined}
+      className={`flex h-[520px] flex-col overflow-hidden rounded-[2rem] border-[6px] bg-pink-50 shadow-xl ${focus ? "border-pink-600" : "border-rose-ink/90"}`} onClick={onFocus}>
       <div className={`bg-gradient-to-r ${head} px-3 py-2 text-white`}>
         <div className="flex items-center gap-2">
           <span className="flex h-8 w-8 items-center justify-center rounded-full bg-white/25 text-sm font-bold">{p.type === "buyer" ? "🛍" : p.role === "leader" ? "👑" : p.name?.[0]}</span>

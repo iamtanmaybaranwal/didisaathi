@@ -4,6 +4,7 @@ from __future__ import annotations
 import hashlib
 import hmac
 import logging
+import time
 from pathlib import Path
 
 import httpx
@@ -23,15 +24,44 @@ def _headers() -> dict:
     return {"Authorization": f"Bearer {settings.whatsapp_token}"}
 
 
+AUTH_PAUSE_SECONDS = 600
+_auth_failed_until = 0.0
+_auth_error = ""
+
+
+class AuthError(ChannelError):
+    """The access token is expired or invalid: retrying will not help."""
+
+
 def enabled() -> bool:
-    return settings.whatsapp_enabled and not drills.whatsapp_off
+    return settings.whatsapp_enabled and not drills.whatsapp_off and not auth_paused()
+
+
+def auth_paused() -> bool:
+    return time.time() < _auth_failed_until
+
+
+def auth_status() -> str:
+    return _auth_error if auth_paused() else ""
+
+
+def _check(r: httpx.Response, what: str) -> None:
+    """Raise on errors; an auth failure pauses WhatsApp for 10 minutes so messages go to the simulator at once."""
+    global _auth_failed_until, _auth_error
+    if r.status_code < 400:
+        return
+    if r.status_code in (401, 403) or '"code":190' in r.text.replace(" ", ""):
+        _auth_failed_until = time.time() + AUTH_PAUSE_SECONDS
+        _auth_error = "WhatsApp token expired or invalid: messages go to the simulator. Put a new WHATSAPP_TOKEN in .env and restart."
+        log.warning("%s auth failed (%s); WhatsApp paused for %ss", what, r.status_code, AUTH_PAUSE_SECONDS)
+        raise AuthError(f"{what} {r.status_code}: token expired or invalid")
+    raise ChannelError(f"{what} {r.status_code}: {r.text[:300]}")
 
 
 def _post_message(body: dict) -> str:
     r = httpx.post(f"{_base()}/{settings.whatsapp_phone_number_id}/messages", headers=_headers(),
                    json={"messaging_product": "whatsapp", **body}, timeout=20)
-    if r.status_code >= 400:
-        raise ChannelError(f"whatsapp {r.status_code}: {r.text[:300]}")
+    _check(r, "whatsapp")
     msgs = r.json().get("messages") or [{}]
     return msgs[0].get("id", "")
 
@@ -45,8 +75,7 @@ def _upload_audio(path: Path) -> str:
             files={"file": (path.name, f, "audio/ogg")},
             timeout=40,
         )
-    if r.status_code >= 400:
-        raise ChannelError(f"whatsapp media {r.status_code}: {r.text[:300]}")
+    _check(r, "whatsapp media")
     return r.json()["id"]
 
 
@@ -59,6 +88,8 @@ def send(to: str, text: str, audio_file: Path | None, buttons: list[Button]) -> 
         try:
             media_id = _upload_audio(audio_file)
             _post_message({"to": to, "type": "audio", "audio": {"id": media_id}})
+        except AuthError:
+            raise
         except ChannelError as e:  # the text below still carries the message
             log.warning("voice note failed, sending text only: %s", e)
     if buttons:
