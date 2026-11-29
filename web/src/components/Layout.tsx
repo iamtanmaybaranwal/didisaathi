@@ -81,23 +81,15 @@ export default function Layout() {
     <div className="min-h-screen">
       <DemoBar />
       <header className="sticky top-0 z-30 border-b border-pink-200/60 bg-white/80 backdrop-blur">
-        <div className="mx-auto flex max-w-7xl items-center gap-3 px-4 py-3">
-          <NavLink to="/" className="flex items-center gap-2">
-            <span className="flex h-10 w-10 items-center justify-center rounded-2xl bg-gradient-to-br from-pink-500 to-rose-600 font-display text-lg font-bold text-white shadow-lg shadow-pink-500/30">दी</span>
+        {/* row 1: brand, guide, role */}
+        <div className="mx-auto flex max-w-7xl items-center gap-3 px-4 pt-3 pb-2">
+          <NavLink to="/" className="flex shrink-0 items-center gap-2" translate="no">
+            <span className="notranslate flex h-10 w-10 items-center justify-center rounded-2xl bg-gradient-to-br from-pink-500 to-rose-600 font-display text-lg font-bold text-white shadow-lg shadow-pink-500/30">दी</span>
             <span className="leading-tight">
-              <span className="block font-display text-xl font-bold text-pink-700">दीदी साथी</span>
+              <span className="notranslate block font-display text-xl font-bold text-pink-700">दीदी साथी</span>
               <span className="block text-[11px] font-semibold tracking-wide text-mauve">Didi Saathi · SHG order agent</span>
             </span>
           </NavLink>
-          <nav className="ml-4 hidden flex-1 flex-wrap gap-1 lg:flex">
-            {NAV.filter((n) => n.to !== "/guide").map((n) => (
-              <NavLink key={n.to} to={n.to} end={n.to === "/"}
-                className={({ isActive }) => `rounded-2xl px-3 py-1.5 text-center leading-tight transition ${isActive ? "bg-pink-600 text-white shadow-md shadow-pink-600/25" : "text-rose-ink hover:bg-pink-50"}`}>
-                <span className="hi block text-sm font-semibold">{n.hi}</span>
-                <span className="block text-[10px] opacity-75">{n.en}</span>
-              </NavLink>
-            ))}
-          </nav>
           <div className="ml-auto flex items-center gap-2">
             {/* "Steps to do" stands apart from the pink tabs: amber, with a compass and a pulsing dot */}
             <NavLink to="/guide" data-tour="nav-guide" title="कैसे करें · Steps to do: step-by-step guide and tour"
@@ -105,7 +97,7 @@ export default function Layout() {
                 ? "bg-amber-500 text-white shadow-amber-500/40 ring-2 ring-amber-300"
                 : "bg-gradient-to-r from-amber-300 to-yellow-300 text-amber-950 shadow-amber-400/40 hover:from-amber-400 hover:to-yellow-400"}`}>
               <span className="text-lg" aria-hidden>🧭</span>
-              <span className="text-left">
+              <span className="hidden whitespace-nowrap text-left sm:block">
                 <span className="hi block text-sm font-bold">कैसे करें</span>
                 <span className="block text-[10px] font-semibold opacity-80">Steps to do</span>
               </span>
@@ -122,6 +114,20 @@ export default function Layout() {
             <button className="btn-soft !px-3 lg:hidden" onClick={() => setOpen(!open)} aria-label="Menu">☰</button>
           </div>
         </div>
+        {/* row 2: one line of tabs that never wraps (scrolls sideways if the screen is narrow) */}
+        <nav className="scroll-thin mx-auto hidden max-w-7xl gap-1 overflow-x-auto px-4 pb-2 lg:flex" aria-label="Main">
+          {NAV.filter((n) => n.to !== "/guide").map((n) => (
+            <NavLink key={n.to} to={n.to} end={n.to === "/"}
+              className={({ isActive }) => `flex shrink-0 items-center gap-2 whitespace-nowrap rounded-xl px-3 py-1.5 leading-tight transition ${isActive
+                ? "bg-pink-600 text-white shadow-md shadow-pink-600/25" : "text-rose-ink hover:bg-pink-50"}`}>
+              <span className="text-base" aria-hidden>{n.icon}</span>
+              <span>
+                <span className="hi block text-sm font-semibold">{n.hi}</span>
+                <span className="block text-[10px] opacity-75">{n.en}</span>
+              </span>
+            </NavLink>
+          ))}
+        </nav>
         {open ? (
           <nav className="grid grid-cols-3 gap-1 border-t border-pink-100 px-4 py-3 lg:hidden">
             {NAV.map((n) => (
