@@ -86,6 +86,9 @@ class Settings(BaseSettings):
 
 settings = Settings()
 os.makedirs(settings.data_dir, exist_ok=True)
+# On Render the public address is provided automatically; use it unless PUBLIC_BASE_URL was set on purpose.
+if settings.public_base_url in ("", "http://localhost:8000") and os.environ.get("RENDER_EXTERNAL_URL"):
+    settings.public_base_url = os.environ["RENDER_EXTERNAL_URL"].rstrip("/")
 
 
 class Drills:
