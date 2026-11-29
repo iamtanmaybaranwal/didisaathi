@@ -1,0 +1,25 @@
+# Keeps the free live demo awake: free hosting (Render) sleeps after 15 minutes without visitors,
+# so this pings it every 10 minutes. Set the repository variable LIVE_URL (Settings → Secrets and
+# variables → Actions → Variables), e.g. https://didi-saathi.onrender.com. Without it, the job is skipped.
+name: keep-live-demo-awake
+
+on:
+  schedule:
+    - cron: "*/10 * * * *"
+  workflow_dispatch:
+
+jobs:
+  ping:
+    runs-on: ubuntu-latest
+    if: ${{ vars.LIVE_URL != '' }}
+    timeout-minutes: 5
+    steps:
+      - name: Ping the live demo
+        run: |
+          for i in 1 2 3; do
+            if curl -fsS --max-time 90 "${{ vars.LIVE_URL }}/api/health" > /dev/null; then
+              echo "awake"; exit 0
+            fi
+            echo "not answering yet (attempt $i), retrying"; sleep 20
+          done
+          echo "the live demo did not answer"; exit 1
