@@ -1,0 +1,21 @@
+# One-click deploy on Render (free plan): Dashboard → New → Blueprint → pick this repo.
+# The app starts with no keys. Data lives on the instance's disk and resets when it restarts,
+# which simply reloads the demo group.
+services:
+  - type: web
+    name: didi-saathi
+    runtime: docker
+    plan: free
+    dockerfilePath: ./Dockerfile
+    healthCheckPath: /api/health
+    envVars:
+      - key: DEMO_MODE
+        value: "true"
+      - key: AUTOPILOT
+        value: "true"
+      - key: DATA_DIR
+        value: /data
+      - key: PUBLIC_BASE_URL # set to your Render URL, e.g. https://didi-saathi.onrender.com
+        sync: false
+      - key: ADMIN_PASSWORD # needed for the "Start fresh" button; keep it secret
+        sync: false
