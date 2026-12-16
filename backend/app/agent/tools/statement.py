@@ -30,8 +30,11 @@ def member_statement(s: Session, m: Member) -> dict:
         active.append({"order_id": o.id, "product": p.name_hi if p else "—", "assigned": a.qty_assigned,
                        "done": a.qty_done, "daily_target": a.daily_target, "status": a.status,
                        "estimate_paise": a.qty_done * rate})
+    from .rating import group_ranking
+
+    mine = next((x for x in group_ranking(s, m.group_id) if x["member_id"] == m.id), None)
     return {
-        "member_id": m.id, "name": m.name, "reliability": m.reliability,
+        "member_id": m.id, "name": m.name, "reliability": m.reliability, "rating": mine,
         "total_earned_paise": sum(l.amount_paise for l in lines),
         "total_pieces": sum(l.pieces for l in lines),
         "orders": orders, "active": active,

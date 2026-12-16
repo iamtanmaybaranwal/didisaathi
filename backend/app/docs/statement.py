@@ -18,7 +18,7 @@ def member_statement_pdf(s: Session, m: Member) -> Path:
     d = Doc(f"{m.name} दीदी का हिसाब", f"Member statement · {hi_date(clock.now())} {clock.now().year}")
     d.kv([("कुल कमाई / Total earned", fmt_inr(data["total_earned_paise"])),
           ("कुल पीस / Pieces accepted", str(data["total_pieces"])),
-          ("भरोसा / Reliability", f"{round(m.reliability * 100)}%")])
+          ("भरोसा / Reliability", f"{round(m.reliability * 100)}%")] + _rating_rows(data.get("rating")))
     rows = [[o["product"], hi_date_from_iso(o["date"]), str(o["pieces"]), fmt_inr(o["amount_paise"]), o["txn_ref"] or "—"]
             for o in data["orders"]]
     if rows:
@@ -29,6 +29,17 @@ def member_statement_pdf(s: Session, m: Member) -> Path:
     d.stamp("SIMULATED PAYOUT · डेमो, असली पैसा नहीं")
     path = settings.media_dir / "statements" / f"statement_{m.id}.pdf"
     return d.save(path)
+
+
+def _rating_rows(r: dict | None) -> list[tuple[str, str]]:
+    if not r or r.get("score") is None:
+        return [("रेटिंग / Rating", "नई दीदी · New")]
+
+    def pct(v):
+        return "—" if v is None else f"{round(v * 100)}%"
+
+    return [("रेटिंग / Rating", f"{r['score']:.1f} / 5 · रैंक {r['rank']}"),
+            ("गुणवत्ता · समय · पास पीस", f"{pct(r['quality'])} · {pct(r['timing'])} · {pct(r['perfection'])}")]
 
 
 def hi_date_from_iso(iso: str | None) -> str:

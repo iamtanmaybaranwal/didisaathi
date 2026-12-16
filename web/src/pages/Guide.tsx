@@ -5,7 +5,7 @@ import { Card, PageTitle } from "../components/ui";
 import { TOUR_STEPS } from "../lib/tourSteps";
 
 const PAGE_NAME: Record<string, string> = {
-  "/": "Home", "/simulator": "Simulator", "/approvals": "Approvals", "/trace": "Agent trace", "/ledger": "Ledger",
+  "/": "Home", "/simulator": "Simulator", "/approvals": "Approvals", "/trace": "Agent trace", "/ledger": "Ledger", "/ranking": "Star didis",
   "/audit": "Audit", "/settings": "Settings", "/guide": "Steps to do",
 };
 

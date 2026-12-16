@@ -11,7 +11,7 @@ from sqlalchemy.orm import Session
 
 from .. import audit, clock
 from ..agent import graph
-from ..agent.tools import common, statement
+from ..agent.tools import common, rating, statement
 from ..config import settings
 from ..db.models import (Allocation, Approval, AuditLog, Buyer, Group, Member, Operator, Order, PayoutLine, Product,
                          TraceEvent)
@@ -281,6 +281,24 @@ def member_statement(mid: str, format: str = "json", s: Session = Depends(get_db
         url, err = tts.synthesize(text)
         return {"text": text, "audio_url": url, "error": err}
     return {**statement.member_statement(s, m), "text": text, "member": member_dict(m)}
+
+
+@router.get("/ranking")
+def ranking(s: Session = Depends(get_db), who: Actor = Depends(actor)):
+    """Star didi ranking. Leader, admin and the group's operator see everyone; a didi sees only her own rating
+    and the names of the star didis; buyers see nothing."""
+    g = _group(s)
+    if who.kind == "buyer":
+        raise HTTPException(403, "buyers cannot see member records")
+    if who.kind == "operator":
+        op = s.get(Operator, who.id)
+        if op is None or g.id not in (op.group_ids or []):
+            raise HTTPException(403, "this operator is not assigned to this group")
+    rows = rating.group_ranking(s, g.id)
+    stars = [{"member_id": x["member_id"], "name": x["name"], "name_en": x["name_en"]} for x in rating.stars(rows)]
+    if who.kind == "member":
+        rows = [x for x in rows if x["member_id"] == who.id]
+    return {"members": rows, "stars": stars, "weights": rating.rating_dom.WEIGHTS, "last_orders": rating.LAST_N}
 
 
 class MemberPatch(BaseModel):

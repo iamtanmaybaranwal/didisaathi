@@ -13,6 +13,7 @@ const NAV: { to: string; hi: string; en: string; icon: IconName }[] = [
   { to: "/simulator", hi: "फ़ोन", en: "Simulator", icon: "phone" },
   { to: "/trace", hi: "एजेंट ट्रेस", en: "Agent trace", icon: "activity" },
   { to: "/ledger", hi: "हिसाब", en: "Ledger", icon: "book" },
+  { to: "/ranking", hi: "स्टार दीदी", en: "Star didis", icon: "star" },
   { to: "/audit", hi: "ऑडिट", en: "Audit", icon: "link" },
   { to: "/buyer", hi: "ख़रीदार", en: "Buyer", icon: "bag" },
   { to: "/operator", hi: "जनAI कैफ़े", en: "Operator", icon: "monitor" },

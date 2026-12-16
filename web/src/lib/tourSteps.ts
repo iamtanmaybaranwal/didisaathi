@@ -63,6 +63,11 @@ export const TOUR_STEPS: TourStep[] = [
       + "button plays only her own record.",
   },
   {
+    id: "ranking", route: "/ranking", target: "page", hi: "स्टार दीदी", en: "Star didis",
+    body: "Every didi gets a rating out of 5 stars for quality, timing and perfection. When an order is finished she hears "
+      + "her own rating with one tip, and the top 3 are celebrated as star didis. Ratings never change anyone's pay.",
+  },
+  {
     id: "audit", route: "/audit", target: "page", hi: "ऑडिट", en: "Audit log",
     body: "Every step is written to a hash-chained log. Press Verify chain: if anyone changed a row, it points to the exact entry.",
   },

@@ -97,6 +97,15 @@ T = {
     "payout_rejected_leader": "ठीक है, भुगतान रोक दिया। डैशबोर्ड पर देखकर फिर से भेजिए।",
     "statement": "{name} दीदी, इस ऑर्डर में आपके {n} पीस पास हुए। आपका हिस्सा {amount}। पैसा भेजा गया (SIMULATED PAYOUT, डेमो, असली पैसा नहीं)।",
     "closed_leader": "ऑर्डर पूरा हुआ! सबका पैसा भेजा गया (SIMULATED PAYOUT)। समूह फंड में {F} जुड़े।",
+    # star didi rating (recognition only, never changes pay)
+    "rating_member": "{name} दीदी, आपकी रेटिंग {score}/5: गुणवत्ता {q}, समय पर {t}, पास हुए पीस {p}। {tip}",
+    "rating_tip_star": "शाबाश! आप हमारी स्टार दीदी हैं।",
+    "rating_tip_good": "बहुत बढ़िया काम, ऐसे ही करती रहिए!",
+    "rating_tip_quality": "फ़ोटो भेजने से पहले सिलाई और हैंडल एक बार जाँच लीजिए, रेटिंग और बढ़ेगी।",
+    "rating_tip_timing": "रोज़ का टारगेट पूरा कीजिए, रेटिंग और बढ़ेगी।",
+    "rating_tip_perfection": "हर पीस ध्यान से पूरा कीजिए ताकि सब पास हों, रेटिंग और बढ़ेगी।",
+    "rating_stars_line": "इस बार की स्टार दीदी: {names}।",
+    "rating_leader": "इस बार की स्टार दीदी: {names}। समूह की बैठक में इन्हें बधाई दीजिए! पूरी रैंकिंग 'स्टार दीदी' पेज पर है।",
     # on-demand
     "statement_active": "{name} दीदी, इस ऑर्डर में आपके {assigned} में से {done} पीस बने। अनुमानित हिस्सा {estimate}। अब तक की कुल कमाई {total}।",
     "statement_idle": "{name} दीदी, पिछले ऑर्डर में आपके {n} पीस पास हुए, हिस्सा {amount}। अब तक की कुल कमाई {total}।",

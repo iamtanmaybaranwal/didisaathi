@@ -64,3 +64,6 @@ Choices the spec left open, or where the build deliberately differs from it.
 - **Pay page:** without Razorpay keys, a built-in TEST MODE page at `/pay/{id}` stands in. With test keys, real
   Razorpay test links are used, and their status is polled, because a local machine usually has no webhook.
 
+- **Star didi rating.** Quality 40% (first photo check passed), timing 40% (pieces on time), perfection 20% (pieces
+  accepted out of pieces made), over each didi's last 5 finished orders; top 3 are "स्टार दीदी". It is sent after an
+  order closes, is for recognition only (pay never depends on it), and a didi sees only her own score.

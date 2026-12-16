@@ -85,7 +85,7 @@ def test_full_lifecycle_with_recovery_qc_and_quorum_payout():
     with dbs.session_scope() as s:
         o = s.get(Order, order_id)
         pooja, kiran = member(s, "Pooja"), member(s, "Kiran Devi")
-        qc = s.execute(select(QcCheck).where(QcCheck.member_id == pooja.id)).scalars().first()
+        qc = s.execute(select(QcCheck).where(QcCheck.member_id == pooja.id, QcCheck.order_id == o.id)).scalars().first()
         assert qc is not None and qc.verdict == "flag" and qc.source == "simulated"
         assert open_ask(s, kiran.id, "qc_decision") is not None
     say(lkey, "हाँ")  # yes, rework it
@@ -128,6 +128,9 @@ def test_full_lifecycle_with_recovery_qc_and_quorum_payout():
         assert all(l.txn_ref.startswith("SIMULATED") for l in lines)
         sunita = member(s, "Sunita")
         assert any("SIMULATED PAYOUT" in m.text for m in outbox(s, sunita.id))
+        pooja = member(s, "Pooja")
+        assert any("आपकी रेटिंग" in m.text and "गुणवत्ता" in m.text for m in outbox(s, pooja.id)), "didi hears her rating"
+        assert any("स्टार दीदी" in m.text for m in outbox(s, kiran.id)), "leader hears the star didis"
         assert audit.verify(s)["ok"]
         assert s.execute(select(func.count()).select_from(TraceEvent).where(TraceEvent.order_id == o.id,
                                                                              TraceEvent.status == "error")).scalar() == 0

@@ -13,7 +13,8 @@ from sqlalchemy.orm import Session
 from . import audit, clock, demo_images
 from .config import settings
 from .db import session as dbs
-from .db.models import (Allocation, Buyer, Group, Member, Operator, Order, Payment, PayoutLine, ProgressEvent, Product)
+from .db.models import (Allocation, Buyer, Group, Member, Operator, Order, Payment, PayoutLine, ProgressEvent, Product,
+                        QcCheck)
 from .domain import payout as payout_dom
 
 MEMBERS = [  # name, name_en, role, daily capacity, reliability, smartphone
@@ -36,6 +37,11 @@ HISTORY = [  # days ago, qty, price paise (the old underpriced rate), member nam
     (41, 300, 5500, ["Kiran Devi", "Sunita", "Reena", "Pooja", "Anita", "Meena", "Savita", "Lalita"]),
     (20, 150, 5500, ["Reena", "Meena", "Rekha", "Shobha", "Geeta", "Anita"]),
 ]
+# Past quality, so the star didi ranking has something to show: 3 sample photos per didi per order.
+# (history order index, didi) -> photos the leader sent back for rework / pieces rejected at dispatch
+HISTORY_QC_FLAGS = {(0, "Sunita"): 1, (1, "Pooja"): 1, (1, "Anita"): 1, (2, "Rekha"): 1, (2, "Shobha"): 1}
+HISTORY_REJECTED = {(0, "Sunita"): 2, (1, "Pooja"): 3, (2, "Shobha"): 2, (2, "Rekha"): 1}
+QC_SAMPLES = 3
 
 
 def _phone(i: int) -> str:
@@ -85,14 +91,14 @@ def seed(s: Session) -> dict:
     s.add(Operator(name="प्रिया (जनAI कैफ़े, बिहटा)", cafe="JanAI Café, Bihta", group_ids=[g.id]))
     s.flush()
 
-    for days_ago, qty, price, names in HISTORY:
-        _history_order(s, g, p, b, [members[n] for n in names], now - timedelta(days=days_ago), qty, price)
+    for idx, (days_ago, qty, price, names) in enumerate(HISTORY):
+        _history_order(s, g, p, b, [members[n] for n in names], now - timedelta(days=days_ago), qty, price, idx)
     audit.append(s, actor="system", action="seed", entity="group", entity_id=g.id,
                  data={"members": len(MEMBERS), "past_orders": len(HISTORY), "note": "fictional demo data"})
     return {"seeded": True, "group_id": g.id, "members": len(MEMBERS), "past_orders": len(HISTORY)}
 
 
-def _history_order(s, g, p, b, ms: list[Member], start: datetime, qty: int, price: int) -> None:
+def _history_order(s, g, p, b, ms: list[Member], start: datetime, qty: int, price: int, idx: int = 0) -> None:
     deadline = start + timedelta(days=10)
     o = Order(group_id=g.id, buyer_id=b.id, product_id=p.id, qty=qty, deadline=deadline, original_deadline=deadline,
               stage="closed", quoted_price_paise=price, accepted_total=qty, is_demo_history=True, created_at=start,
@@ -106,14 +112,24 @@ def _history_order(s, g, p, b, ms: list[Member], start: datetime, qty: int, pric
     for i, m in enumerate(ms):
         n = per + (1 if i < extra else 0)
         on_time = round(n * m.reliability)
-        a = Allocation(order_id=o.id, member_id=m.id, qty_assigned=n, qty_done=n, qty_accepted=n, qty_on_time=on_time,
+        acc = n - HISTORY_REJECTED.get((idx, m.name_en), 0)
+        a = Allocation(order_id=o.id, member_id=m.id, qty_assigned=n, qty_done=n, qty_accepted=acc, qty_on_time=on_time,
                        daily_target=-(-n // 7), status="done", created_at=start, accepted_at=start)
         s.add(a)
         s.flush()
+        flags = HISTORY_QC_FLAGS.get((idx, m.name_en), 0)
+        for k in range(QC_SAMPLES):
+            bad = k < flags
+            s.add(QcCheck(order_id=o.id, member_id=m.id, photo_url=p.reference_photo_url or "",
+                          verdict="flag" if bad else "pass", reasons=["stitching not straight"] if bad else [],
+                          reason_hi="सिलाई टेढ़ी" if bad else "", source="history", attempt=1,
+                          leader_decision="rework" if bad else None, at=start + timedelta(days=4 + k),
+                          decided_at=start + timedelta(days=4 + k) if bad else None))
         s.add(ProgressEvent(allocation_id=a.id, order_id=o.id, member_id=m.id, qty=n, source="operator",
                             at=start + timedelta(days=7)))
-        lines.append({"member_id": m.id, "pieces": n, "minutes_per_piece": p.minutes_per_piece})
-    P = qty * price
+        lines.append({"member_id": m.id, "pieces": acc, "minutes_per_piece": p.minutes_per_piece})
+    o.accepted_total = sum(l["pieces"] for l in lines)
+    P = o.accepted_total * price
     res = payout_dom.split(received_paise=P, material_paise=qty * p.material_cost_paise,
                            expenses_paise=qty * p.overhead_paise, group_fund_pct="0.05", lines=lines)
     s.add(Payment(order_id=o.id, amount_paise=P, link_url="", status="paid", provider="cash (history)",

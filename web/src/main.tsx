@@ -13,6 +13,7 @@ import Ledger from "./pages/Ledger";
 import Operator from "./pages/Operator";
 import OrderDetail from "./pages/OrderDetail";
 import Payout from "./pages/Payout";
+import Ranking from "./pages/Ranking";
 import Settings from "./pages/Settings";
 import Simulator from "./pages/Simulator";
 import Trace from "./pages/Trace";
@@ -30,6 +31,7 @@ createRoot(document.getElementById("root")!).render(
             <Route path="/trace" element={<Trace />} />
             <Route path="/trace/:id" element={<Trace />} />
             <Route path="/ledger" element={<Ledger />} />
+            <Route path="/ranking" element={<Ranking />} />
             <Route path="/audit" element={<Audit />} />
             <Route path="/buyer" element={<Buyer />} />
             <Route path="/operator" element={<Operator />} />

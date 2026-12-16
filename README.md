@@ -33,7 +33,9 @@ A guided tour opens on the first visit. You can restart it any time from **क�
 5. **Dispatch and payment.** Kiran didi confirms dispatch. The buyer gets an invoice and a TEST MODE payment link.
 6. **Payout.** The split is exact to the paisa (₹14,150 labour pool). Kiran didi plus 2 didis (for example Reena and
    Meena) tap **हाँ**, then every didi hears her own share.
-7. **Look inside.** Open **Agent trace** to see every step, tool call and recovery, and **Audit → Verify chain** to
+7. **Star didis.** When the order closes, every didi hears her own rating out of 5 stars, and the top 3 are
+   announced as star didis. Open **स्टार दीदी · Star didis** to see the ranking.
+8. **Look inside.** Open **Agent trace** to see every step, tool call and recovery, and **Audit → Verify chain** to
    check the tamper-evident log.
 
 **Start fresh:** the eraser button on the Simulator (and in Settings) clears every chat and order. It asks for the
@@ -50,6 +52,20 @@ admin password above.
 | Asks humans first | Quote, work split, deadline extension and payout all stop for a हाँ; the payout needs the leader + 2 members |
 
 Money is never calculated by the AI. Pricing, allocation and payout are plain Python in integer paise, with tests.
+
+## Star didi rating
+To motivate the group, every didi gets a rating out of 5 stars from her last 5 finished orders:
+
+| Part | Weight | What it measures |
+|---|---|---|
+| Quality (गुणवत्ता) | 40% | Photo checks passed the first time (AI said pass, or the leader accepted the piece) |
+| Timing (समय पर) | 40% | Pieces finished before the deadline, out of pieces taken |
+| Perfection (पास हुए पीस) | 20% | Pieces accepted at dispatch, out of pieces made |
+
+When an order closes, each didi hears her own score with one tip for her weakest part, and the top 3 are
+announced as the group's star didis. Badges: स्टार दीदी, समय की पक्की (most on time), हर फ़ोटो पास, हर पीस पास.
+A didi sees only her own score (and the star names); buyers see nothing. Ratings are for recognition only: pay
+depends only on accepted pieces. The rating is plain code in `backend/app/domain/rating.py`, not AI.
 
 ## Run it yourself
 
@@ -106,20 +122,20 @@ All names, phones and numbers in the demo data are fictional.
 ```powershell
 cd backend; .\.venv\Scripts\python.exe -m pytest
 ```
-66 tests cover pricing, allocation, reallocation and payout (including the worked example, exact to the paisa);
+70 tests cover pricing, allocation, reallocation and payout (including the worked example, exact to the paisa);
 audit-chain tamper detection; Hindi number words ("बारह", "डेढ़ दर्जन"); intents; full multi-day orders with sickness
 recovery, quality rework and quorum payout; `send_payout` refused without approval; members cannot read each
 other's records; buyers never see member names or phones; duplicate WhatsApp deliveries; expired WhatsApp tokens;
-the admin password; and the Auto / Manual reply switch.
+the admin password; the Auto / Manual reply switch; and the star didi rating, ranking and its privacy rules.
 
 ## Project layout
 ```
-backend/app/domain/      pricing.py, allocation.py, payout.py   (pure, tested money logic)
+backend/app/domain/      pricing.py, allocation.py, payout.py, rating.py   (pure, tested logic)
 backend/app/agent/       graph.py (LangGraph), nodes/, tools/, inbound.py, events.py, autopilot.py
 backend/app/channels/    whatsapp.py, simulator.py, ivr_mock.py
 backend/app/voice/       stt.py, tts.py, audio.py (bundled ffmpeg)
 backend/app/nlu/         hindi_numbers.py, rules.py, intents.py
 backend/app/api/         REST, live updates (SSE), webhooks
-web/src/pages/           Home, Order, Approvals, Simulator, Agent trace, Ledger, Audit, Buyer, Operator, Settings, Guide
+web/src/pages/           Home, Order, Approvals, Simulator, Agent trace, Ledger, Star didis, Audit, Buyer, Operator, Settings, Guide
 ```
 `SPEC.md` lists the design decisions made during the build.
