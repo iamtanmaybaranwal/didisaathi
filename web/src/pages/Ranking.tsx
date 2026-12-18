@@ -86,7 +86,7 @@ function Podium({ rows }: { rows: Row[] }) {
           <span className="mx-auto mb-2 flex h-14 w-14 items-center justify-center rounded-full bg-white text-amber-500 shadow-md">
             <Icon name={r.role === "leader" ? "crown" : "star"} size={26} />
           </span>
-          <p className="hi text-lg font-bold text-rose-ink">{r.name}</p>
+          <p translate="no" className="notranslate hi text-lg font-bold text-rose-ink">{r.name}</p>
           <p className="text-xs text-mauve">{r.name_en}</p>
           <div className="mt-2 flex items-center justify-center gap-2">
             <Stars value={r.stars} size={18} />
@@ -110,7 +110,7 @@ function LeaderStars({ rows }: { rows: Row[] }) {
         <div className="space-y-2">
           {rated.map((r) => (
             <div key={r.member_id} className="grid grid-cols-[7.5rem_1fr_6.5rem] items-center gap-3 text-sm">
-              <span className="hi truncate font-semibold text-rose-ink">{r.name}</span>
+              <span translate="no" className="notranslate hi truncate font-semibold text-rose-ink">{r.name}</span>
               <span className="relative h-4 overflow-hidden rounded-full bg-amber-50 ring-1 ring-amber-200">
                 <span className="absolute inset-y-0 left-0 rounded-full bg-gradient-to-r from-amber-300 to-amber-500"
                   style={{ width: `${((r.leader_stars ?? 0) / 5) * 100}%` }} />
@@ -180,7 +180,7 @@ export default function Ranking() {
               <span className={`flex h-9 w-9 items-center justify-center rounded-full font-bold ${r.rank && r.rank <= 3
                 ? "bg-amber-400 text-white" : "bg-pink-100 text-pink-700"}`}>{r.rank ?? "–"}</span>
               <div className="min-w-0">
-                <p className="hi font-bold text-rose-ink">{r.name}{r.role === "leader" ? <span className="ml-1 text-xs text-mauve">(लीडर)</span> : null}</p>
+                <p className="hi font-bold text-rose-ink"><span translate="no" className="notranslate">{r.name}</span>{r.role === "leader" ? <span className="ml-1 text-xs text-mauve">(लीडर)</span> : null}</p>
                 <p className="text-xs text-mauve">{r.name_en} · {r.orders} orders · {r.pieces} pieces passed</p>
                 <div className="mt-1 flex flex-wrap gap-1">{r.badges.map((b) => <Badge key={b} id={b} />)}</div>
               </div>

@@ -29,8 +29,17 @@ class Blob:
     mime_type: str
 
 
+_busy_until = 0.0
+BUSY_COOLDOWN = 60.0
+
+
 def available() -> bool:
     return settings.gemini_enabled and not drills.llm_off and settings.llm_provider == "gemini"
+
+
+def busy() -> bool:
+    """True for a minute after Gemini was overloaded or timed out: callers use their fallback at once."""
+    return time.time() < _busy_until
 
 
 def _parts(items: list) -> list[dict]:
@@ -45,17 +54,29 @@ def _parts(items: list) -> list[dict]:
 
 def _call(system: str, items: list, *, json_mode: bool, fast: bool, timeout: float, retries: int = 2) -> str:
     """Try the preferred model, then the other Gemini model when the first is overloaded (429/503)."""
+    global _busy_until
     if not available():
         raise LLMError("LLM not configured or switched off")
+    if busy():
+        raise LLMError("gemini busy: using the fallback for a minute")
     first = settings.gemini_fast_model if fast else settings.gemini_model
     second = settings.gemini_model if fast else settings.gemini_fast_model
+    if fast:
+        retries = 1
     try:
         return _call_model(first, system, items, json_mode=json_mode, timeout=timeout, retries=retries)
     except LLMError as e:
-        if second == first or not re.match(r"gemini (429|5\d\d)", str(e)) and "timed out" not in str(e).lower():
+        overloaded = bool(re.match(r"gemini (429|5\d\d)", str(e))) or "timed out" in str(e).lower()
+        if second == first or not overloaded:
             raise
         log.warning("%s busy (%s); trying %s", first, str(e)[:60], second)
-        return _call_model(second, system, items, json_mode=json_mode, timeout=timeout, retries=1)
+        try:
+            return _call_model(second, system, items, json_mode=json_mode, timeout=timeout, retries=1)
+        except LLMError as e2:
+            if re.match(r"gemini (429|5\d\d)", str(e2)) or "timed out" in str(e2).lower():
+                _busy_until = time.time() + BUSY_COOLDOWN
+                log.warning("gemini overloaded: rules and fallbacks only for %ss", int(BUSY_COOLDOWN))
+            raise
 
 
 def _call_model(model: str, system: str, items: list, *, json_mode: bool, timeout: float, retries: int) -> str:

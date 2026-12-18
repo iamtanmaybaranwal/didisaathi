@@ -155,9 +155,9 @@ function PhoneCard({ p, autoplay, focus, onFocus, toast }: { p: Phone; autoplay:
       className={`flex h-[520px] flex-col overflow-hidden rounded-[2rem] border-[6px] bg-pink-50 shadow-xl ${focus ? "border-pink-600" : "border-rose-ink/90"}`} onClick={onFocus}>
       <div className={`bg-gradient-to-r ${head} px-3 py-2 text-white`}>
         <div className="flex items-center gap-2">
-          <span className="flex h-8 w-8 items-center justify-center rounded-full bg-white/25 text-sm font-bold">{p.type === "buyer" ? <Icon name="bag" size={16} /> : p.role === "leader" ? <Icon name="crown" size={16} /> : p.name?.[0]}</span>
+          <span translate="no" className="notranslate flex h-8 w-8 items-center justify-center rounded-full bg-white/25 text-sm font-bold">{p.type === "buyer" ? <Icon name="bag" size={16} /> : p.role === "leader" ? <Icon name="crown" size={16} /> : p.name?.[0]}</span>
           <div className="min-w-0 flex-1 leading-tight">
-            <p className="hi truncate text-sm font-bold">{p.name}{p.type === "member" ? " दीदी" : ""}</p>
+            <p className="hi truncate text-sm font-bold"><span translate="no" className="notranslate">{p.name}</span>{p.type === "member" ? " दीदी" : ""}</p>
             <p className="truncate text-[10px] opacity-90">{p.name_en} · {p.channel === "whatsapp" ? "real WhatsApp ↔ mirrored" : ivr ? "SIMULATED CALL (IVR)" : "SIMULATOR"}</p>
           </div>
           {p.type === "member" ? (

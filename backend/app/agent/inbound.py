@@ -151,6 +151,14 @@ def handle(s: Session, message_id: str) -> None:
                 m.status = "processed"
                 return
     text = (m.transcript or m.text or "").strip()
+    lang = getattr(party, "language", None)
+    if lang and lang != "hi" and text and not (m.entities or {}).get("button_id"):
+        from .. import i18n
+
+        hi = i18n.to_hindi(text, lang)
+        if hi:
+            m.entities = {**(m.entities or {}), "hi_text_in": hi}
+            text = hi
 
     # 2. intent
     pend = asks.latest_open(s, m.party_type, party.id)
