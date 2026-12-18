@@ -79,11 +79,18 @@ def _upload_audio(path: Path) -> str:
     return r.json()["id"]
 
 
-def send(to: str, text: str, audio_file: Path | None, buttons: list[Button]) -> str:
+def send(to: str, text: str, audio_file: Path | None, buttons: list[Button], image_link: str | None = None) -> str:
     if not enabled():
         raise ChannelError("whatsapp not configured or switched off")
     if not to:
         raise ChannelError("no phone number")
+    if image_link:  # e.g. a didi's product photo shown to the leader; needs a public https URL
+        try:
+            _post_message({"to": to, "type": "image", "image": {"link": image_link}})
+        except AuthError:
+            raise
+        except ChannelError as e:  # the text below still carries the message
+            log.warning("photo failed, sending text only: %s", e)
     if audio_file is not None:
         try:
             media_id = _upload_audio(audio_file)
@@ -92,6 +99,18 @@ def send(to: str, text: str, audio_file: Path | None, buttons: list[Button]) -> 
             raise
         except ChannelError as e:  # the text below still carries the message
             log.warning("voice note failed, sending text only: %s", e)
+    if len(buttons) > 3:  # WhatsApp allows 3 reply buttons; more choices (e.g. 1-5 stars) go in a list
+        body_text = text if len(text) <= 1000 else text[:997] + "…"
+        return _post_message({
+            "to": to,
+            "type": "interactive",
+            "interactive": {
+                "type": "list",
+                "body": {"text": body_text},
+                "action": {"button": "चुनिए", "sections": [{"title": "विकल्प", "rows": [
+                    {"id": b.id[:200], "title": b.title[:24]} for b in buttons[:10]]}]},
+            },
+        })
     if buttons:
         body_text = text if len(text) <= 1000 else text[:997] + "…"
         return _post_message({
@@ -134,7 +153,8 @@ def parse_inbound(payload: dict) -> list[InboundMessage]:
                     out.append(InboundMessage(kind="image", media_id=im.get("id"), media_mime=im.get("mime_type", "image/jpeg"),
                                               text=im.get("caption", ""), **base))
                 elif t == "interactive":
-                    br = (m.get("interactive") or {}).get("button_reply") or {}
+                    ia = m.get("interactive") or {}
+                    br = ia.get("button_reply") or ia.get("list_reply") or {}
                     out.append(InboundMessage(kind="button", button_id=br.get("id"), text=br.get("title", ""), **base))
                 elif t == "button":
                     b = m.get("button") or {}

@@ -88,9 +88,9 @@ def test_full_lifecycle_with_recovery_qc_and_quorum_payout():
         qc = s.execute(select(QcCheck).where(QcCheck.member_id == pooja.id, QcCheck.order_id == o.id)).scalars().first()
         assert qc is not None and qc.verdict == "flag" and qc.source == "simulated"
         assert open_ask(s, kiran.id, "qc_decision") is not None
-    say(lkey, "हाँ")  # yes, rework it
+    say(lkey, "2")  # 2 stars: make it again
     with dbs.session_scope() as s:
-        assert s.get(QcCheck, qc.id).leader_decision == "rework"
+        assert s.get(QcCheck, qc.id).leader_decision == "rework" and s.get(QcCheck, qc.id).leader_stars == 2
         assert common.allocation_for(s, order_id, pooja.id).rework_pending
 
     warp(24 * 4)  # everyone finishes; leader is asked to dispatch
@@ -128,7 +128,12 @@ def test_full_lifecycle_with_recovery_qc_and_quorum_payout():
         assert all(l.txn_ref.startswith("SIMULATED") for l in lines)
         sunita = member(s, "Sunita")
         assert any("SIMULATED PAYOUT" in m.text for m in outbox(s, sunita.id))
+    warp(0.2)  # Auto reply: the leader accepts the suggested stars for each didi, one by one
+    with dbs.session_scope() as s:
+        kiran = member(s, "Kiran Devi")
+        assert any("स्टार दीजिए" in m.text for m in outbox(s, kiran.id)), "leader is asked to rate each didi"
         pooja = member(s, "Pooja")
+        assert any("आपको" in m.text and "स्टार दिए" in m.text for m in outbox(s, pooja.id)), "didi hears her stars"
         assert any("आपकी रेटिंग" in m.text and "गुणवत्ता" in m.text for m in outbox(s, pooja.id)), "didi hears her rating"
         assert any("स्टार दीदी" in m.text for m in outbox(s, kiran.id)), "leader hears the star didis"
         assert audit.verify(s)["ok"]

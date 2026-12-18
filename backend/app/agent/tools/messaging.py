@@ -40,6 +40,10 @@ def buttons_for(party: Member | Buyer, ask: Ask | None) -> list[dict]:
             daily = int(ask.payload.get("daily", 0) or 0)
             btns.append({"id": f"ask:{ask.id}:num:{daily}", "title": f"{daily} बने"})
             btns.append({"id": f"ask:{ask.id}:num:0", "title": "आज 0"})
+        elif ask.kind == "qc_decision":  # the leader rates the photo, 1-5 stars
+            for n, label in ((5, "बहुत बढ़िया"), (4, "अच्छा"), (3, "ठीक"), (2, "दोबारा बनाओ"), (1, "दोबारा बनाओ")):
+                btns.append({"id": f"ask:{ask.id}:num:{n}", "title": f"{n} ⭐ {label}"})
+            return btns
         elif ask.kind == "capacity":
             cur = int(ask.payload.get("current", 0) or 0)
             btns.append({"id": f"ask:{ask.id}:num:{cur}", "title": f"रोज़ {cur}"})
@@ -50,6 +54,15 @@ def buttons_for(party: Member | Buyer, ask: Ask | None) -> list[dict]:
     if isinstance(party, Member) and len(btns) < 3:
         btns.append({"id": "statement", "title": "मेरा हिसाब"})
     return btns
+
+
+def _public_link(url: str | None) -> str | None:
+    if not url:
+        return None
+    if url.startswith("https://"):
+        return url
+    base = settings.public_base_url.rstrip("/")
+    return f"{base}{url}" if base.startswith("https://") and url.startswith("/") else None
 
 
 def _send_whatsapp(m: Message, party: Member | Buyer, voice: bool) -> None:
@@ -67,7 +80,8 @@ def _send_whatsapp(m: Message, party: Member | Buyer, voice: bool) -> None:
     last = None
     for attempt in range(3):
         try:
-            ext = whatsapp.send(party.phone, m.text, audio_file, [Button(**b) for b in m.buttons])
+            ext = whatsapp.send(party.phone, m.text, audio_file, [Button(**b) for b in m.buttons],
+                                image_link=_public_link(m.image_url))
             m.entities = {**(m.entities or {}), "wa_message_id": ext}
             return
         except whatsapp.AuthError as e:
@@ -81,7 +95,8 @@ def _send_whatsapp(m: Message, party: Member | Buyer, voice: bool) -> None:
 
 
 def send(s: Session, party: Member | Buyer, text: str, *, order_id: str | None = None, ask: Ask | None = None,
-         labels: list[str] | None = None, voice: bool = True, buttons: list[dict] | None = None) -> Message:
+         labels: list[str] | None = None, voice: bool = True, buttons: list[dict] | None = None,
+         image_url: str | None = None) -> Message:
     ptype = "member" if isinstance(party, Member) else "buyer"
     channel = party.channel or "simulator"
     lbls = list(labels or [])
@@ -94,6 +109,7 @@ def send(s: Session, party: Member | Buyer, text: str, *, order_id: str | None =
         lbls.append(ivr_mock.LABEL)
     m = Message(direction="out", channel=channel, party_type=ptype, member_id=party.id if ptype == "member" else None,
                 buyer_id=party.id if ptype == "buyer" else None, phone=party.phone, text=text, buttons=btns, labels=lbls,
+                image_url=image_url,
                 ask_id=ask.id if ask else None, order_id=order_id, at=clock.now())
     s.add(m)
     s.flush()
@@ -122,10 +138,11 @@ def send(s: Session, party: Member | Buyer, text: str, *, order_id: str | None =
 
 
 def ask(s: Session, party: Member | Buyer, kind: str, text: str, *, order_id: str | None = None,
-        ref_id: str | None = None, payload: dict | None = None, labels: list[str] | None = None) -> Ask:
+        ref_id: str | None = None, payload: dict | None = None, labels: list[str] | None = None,
+        image_url: str | None = None) -> Ask:
     """ask_member: send a question and remember that we are waiting for the answer."""
     a = asks_tool.create(s, party, kind, order_id=order_id, ref_id=ref_id, payload=payload)
-    send(s, party, text, order_id=order_id, ask=a, labels=labels)
+    send(s, party, text, order_id=order_id, ask=a, labels=labels, image_url=image_url)
     return a
 
 

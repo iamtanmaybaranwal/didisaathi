@@ -24,7 +24,8 @@ FITS = {
     "checkin": {"report_progress"},
     "confirm_qty": {"approve", "reject", "report_progress"},
     "operator_confirm": {"approve", "reject"},
-    "qc_decision": {"approve", "reject"},
+    "qc_decision": {"approve", "reject", "rate"},
+    "rate_member": {"rate", "approve"},
     "dispatch_confirm": {"approve", "reject"},
     "buyer_quote": {"accept_quote", "counter_offer", "reject", "approve"},
     "extension_buyer": {"approve", "reject", "accept_quote"},
@@ -75,6 +76,8 @@ def _button(s: Session, party, button_id: str | None) -> tuple[Ask | None, dict 
             if a.kind == "capacity":
                 intent = "decline_task"
             return a, {"intent": intent, "entities": {}, "confidence": 1.0, "source": "button"}
+        if parts[2] == "num" and len(parts) >= 4 and a.kind in ("qc_decision", "rate_member"):
+            return a, {"intent": "rate", "entities": {"stars": int(parts[3])}, "confidence": 1.0, "source": "button"}
         if parts[2] == "num" and len(parts) >= 4:
             qty = int(parts[3])
             intent = "report_capacity" if a.kind == "capacity" else "report_progress"
@@ -200,6 +203,12 @@ def route(s: Session, m: Message, party, role: str, parsed: dict, ask: Ask | Non
                 party.consent_at = clock.now()
                 messaging.send(s, party, render("consent_ok", name=party.name))
             return
+        if ask.kind == "rate_member":
+            asks.resolve(ask, {"intent": intent, "entities": ents})
+            from .tools import rating as rating_tool
+
+            rating_tool.on_leader_rating(s, ask, ents.get("stars"), via=m.channel)
+            return
         if ask.kind == "approval":
             asks.resolve(ask, {"intent": intent})
             cast_vote(s, ask.ref_id, party, "yes" if intent in ("approve", "accept_task", "accept_quote") else "no",
@@ -293,7 +302,7 @@ def reprompt_older(s: Session, party, answered: Ask) -> None:
     if last is None:
         return
     messaging.ask(s, party, older.kind, last.text, order_id=older.order_id, ref_id=older.ref_id,
-                  payload=older.payload or {}, labels=["फिर से पूछा"])
+                  payload=older.payload or {}, labels=["फिर से पूछा"], image_url=last.image_url)
 
 
 def _forward(s: Session, member: Member, text: str) -> None:

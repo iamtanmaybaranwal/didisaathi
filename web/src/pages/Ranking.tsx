@@ -5,11 +5,11 @@ import { useApi } from "../lib/useApi";
 type Row = {
   member_id: string; name: string; name_en: string; role: string; rank: number | null; score: number | null;
   stars: number; quality: number | null; timing: number | null; perfection: number | null; orders: number;
-  pieces: number; badges: string[]; weakest: string | null;
+  pieces: number; badges: string[]; weakest: string | null; leader_stars: number | null; leader_stars_n: number;
 };
 
 const PARTS: { key: "quality" | "timing" | "perfection"; hi: string; en: string; how: string }[] = [
-  { key: "quality", hi: "गुणवत्ता", en: "Quality", how: "Photo checks passed the first time" },
+  { key: "quality", hi: "गुणवत्ता", en: "Quality", how: "The leader's stars on photos and on each order (AI suggests)" },
   { key: "timing", hi: "समय पर", en: "Timing", how: "Pieces finished before the deadline" },
   { key: "perfection", hi: "पास हुए पीस", en: "Perfection", how: "Pieces accepted, out of pieces made" },
 ];
@@ -98,6 +98,36 @@ function Podium({ rows }: { rows: Row[] }) {
   );
 }
 
+function LeaderStars({ rows }: { rows: Row[] }) {
+  const rated = rows.filter((r) => r.leader_stars !== null).sort((a, b) => (b.leader_stars ?? 0) - (a.leader_stars ?? 0));
+  return (
+    <Card title="लीडर दीदी के स्टार" en="Stars from the leader: given from her phone for each photo and for each finished order">
+      {!rated.length ? (
+        <p className="hi text-sm text-mauve">
+          अभी लीडर ने कोई स्टार नहीं दिए। जब कोई दीदी फ़ोटो भेजेगी या ऑर्डर पूरा होगा, लीडर दीदी को अपने फ़ोन पर हर दीदी के लिए 1 से 5 स्टार के बटन मिलेंगे।
+        </p>
+      ) : (
+        <div className="space-y-2">
+          {rated.map((r) => (
+            <div key={r.member_id} className="grid grid-cols-[7.5rem_1fr_6.5rem] items-center gap-3 text-sm">
+              <span className="hi truncate font-semibold text-rose-ink">{r.name}</span>
+              <span className="relative h-4 overflow-hidden rounded-full bg-amber-50 ring-1 ring-amber-200">
+                <span className="absolute inset-y-0 left-0 rounded-full bg-gradient-to-r from-amber-300 to-amber-500"
+                  style={{ width: `${((r.leader_stars ?? 0) / 5) * 100}%` }} />
+              </span>
+              <span className="flex items-center gap-1 whitespace-nowrap">
+                <Stars value={r.leader_stars ?? 0} size={13} />
+                <span className="text-xs font-bold text-rose-ink">{r.leader_stars?.toFixed(1)}</span>
+              </span>
+              <span className="col-span-3 -mt-1 text-[10px] text-mauve">{r.leader_stars_n} बार स्टार मिले · rated {r.leader_stars_n} times</span>
+            </div>
+          ))}
+        </div>
+      )}
+    </Card>
+  );
+}
+
 export default function Ranking() {
   const { data, error, loading } = useApi<{ members: Row[]; stars: { member_id: string; name: string; name_en: string }[];
     weights: Record<string, number>; last_orders: number }>("/api/ranking");
@@ -122,8 +152,9 @@ export default function Ranking() {
           ))}
         </div>
         <p className="mt-3 text-xs text-mauve">
-          When an order is finished, every didi hears her own rating in Hindi with one simple tip, and the top 3 are announced
-          as the group's star didis. A didi sees only her own score. Ratings are for recognition only: pay depends only on
+          The leader gives stars from her own phone: 1-5 for every photo (the AI suggests a number, and its number is used if
+          she does not answer in 12 hours), and 1-5 for every didi, one by one, when an order is finished. Then every didi
+          hears her own rating in Hindi with one simple tip, and the top 3 are announced as the group's star didis. A didi sees only her own score. Ratings are for recognition only: pay depends only on
           accepted pieces. The maths is plain code, not AI.
         </p>
       </Card>
@@ -138,6 +169,8 @@ export default function Ranking() {
           <p className="hi text-sm text-rose-ink">इस बार की स्टार दीदी: <b>{data!.stars.map((s) => s.name).join(", ")}</b></p>
         </Card>
       ) : null}
+
+      <LeaderStars rows={rows} />
 
       <Card title="सबकी रेटिंग" en="Everyone's rating">
         {!loading && !rows.length ? <Empty hi="अभी कोई रेटिंग नहीं" en="No ratings yet: they appear after the first finished order" /> : null}

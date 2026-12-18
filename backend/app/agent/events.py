@@ -114,6 +114,10 @@ def handle_job(s, event: dict) -> None:
                           labels=["DEMO SCRIPT"])
         elif payload.get("text"):
             _fake_inbound(s, m, text=payload["text"], labels=["DEMO SCRIPT"])
+    elif kind == "star_timeout":
+        from .tools import rating as rating_tool
+
+        rating_tool.finish_leader_rating(s, event.get("order_id"), timed_out=True)
     elif event.get("order_id"):
         graph.run(event["order_id"], {"type": "job", "job_kind": kind, "payload": payload, "job_id": event.get("job_id")})
 

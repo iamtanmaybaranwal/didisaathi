@@ -102,6 +102,8 @@ def classify(text: str, *, role: str = "member", context: str | None = None) -> 
         return result("material_issue", 0.8, item=item)
 
     # answers to a pending question
+    if context in ("qc_decision", "rate_member") and num is not None and 1 <= num["value"] <= 5:
+        return result("rate", 0.95, stars=int(num["value"]))
     if context in ("checkin", "capacity", "confirm_qty") and num is not None:
         intent = "report_capacity" if context == "capacity" else "report_progress"
         if context == "confirm_qty":

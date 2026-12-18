@@ -1,10 +1,10 @@
 import { useState } from "react";
 import { NavLink, Outlet } from "react-router-dom";
 import { getActor, post, setActor } from "../lib/api";
-import { dt } from "../lib/format";
 import { useLive } from "../lib/live";
 import { useApi } from "../lib/useApi";
 import Icon, { type IconName } from "./Icon";
+import TimelineBar from "./TimelineBar";
 import { TourProvider } from "./Tour";
 
 const NAV: { to: string; hi: string; en: string; icon: IconName }[] = [
@@ -47,8 +47,7 @@ function DemoBar() {
           {connected ? "● LIVE" : "○ offline"}
         </span>
         {h.demo_mode ? <span className="chip bg-violet-600 text-white">DEMO MODE</span> : null}
-        <span className="inline-flex items-center gap-1 font-semibold text-rose-ink"><Icon name="clock" size={13} /> {dt(h.now)}</span>
-        {h.offset_hours ? <span className="chip bg-amber-50 text-amber-700 ring-1 ring-amber-200">time-warp +{h.offset_hours}h</span> : null}
+        {h.demo_mode ? <span className="hi font-semibold text-rose-ink">समय आगे करें · Skip time:</span> : null}
         {h.demo_mode ? (
           <span className="flex items-center gap-1" data-tour="warp">
             <button disabled={busy} className="btn-soft !px-2 !py-1 !text-xs" onClick={() => warp(1)}>+1 घंटा</button>
@@ -81,6 +80,7 @@ export default function Layout() {
     <TourProvider>
     <div className="min-h-screen">
       <DemoBar />
+      <TimelineBar />
       <header className="sticky top-0 z-30 border-b border-pink-200/60 bg-white/80 backdrop-blur">
         {/* row 1: brand, guide, role */}
         <div className="mx-auto flex max-w-7xl items-center gap-3 px-4 pt-3 pb-2">

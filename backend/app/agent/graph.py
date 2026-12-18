@@ -41,7 +41,7 @@ ASK_NODE = {
 }
 JOB_NODE = {
     "capacity_timeout": "capacity_check", "accept_reminder": "allocate", "accept_escalate": "allocate",
-    "checkin": "track", "checkin_followup": "track", "payment_reminder": "collect_payment",
+    "checkin": "track", "checkin_followup": "track", "payment_reminder": "collect_payment", "qc_auto_rate": "qc",
 }
 UI_NODE = {
     "requote": "quote", "edit_split": "allocate", "resubmit_split": "allocate", "qc_decision": "qc",

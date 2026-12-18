@@ -86,7 +86,7 @@ def _projection(s, o) -> tuple[int, int, int]:
     return remaining, days_left, needed
 
 
-def maybe_extension(s, o, extra: int | None = None) -> bool:
+def maybe_extension(s, o, extra: int | None = None, reason: str = "delay") -> bool:
     if approvals.pending(s, o.id) and any(a.type == "extension" for a in approvals.pending(s, o.id)):
         return False
     remaining, days_left, needed = _projection(s, o)
@@ -102,7 +102,7 @@ def maybe_extension(s, o, extra: int | None = None) -> bool:
     new_deadline = o.deadline + timedelta(days=extra)
     apr = approvals.request(s, order_id=o.id, type="extension",
                             payload={"extra_days": extra, "new_deadline": new_deadline.isoformat(), "remaining": remaining,
-                                     "days_left": days_left},
+                                     "days_left": days_left, "reason": reason},
                             approvers=[leader.id], quorum={"leader": True, "members": 0})
     messaging.ask(s, leader, "approval", render("extension_to_leader", remaining=remaining, days_left=days_left, extra=extra),
                   order_id=o.id, ref_id=apr.id)
@@ -117,7 +117,10 @@ def send_extension_to_buyer(s, o, apr: Approval) -> dict:
     nd = apr.payload["new_deadline"]
     from datetime import datetime
 
-    a = messaging.ask(s, b, "extension_buyer", render("extension_to_buyer", group=g.name, extra=apr.payload["extra_days"],
+    key = "extension_to_buyer_capacity" if apr.payload.get("reason") == "capacity" else "extension_to_buyer"
+    p = common.product_of(s, o)
+    a = messaging.ask(s, b, "extension_buyer", render(key, group=g.name, extra=apr.payload["extra_days"],
+                                                      qty=o.qty, product=common.product_word(p),
                                                       new_deadline=hi_date(datetime.fromisoformat(nd))),
                       order_id=o.id, ref_id=apr.id)
     return {"ask_id": a.id}

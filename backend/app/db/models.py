@@ -142,6 +142,8 @@ class Allocation(Base):
     # proposed | offered | accepted | declined | done
     status: Mapped[str] = mapped_column(String(20), default="proposed")
     rework_pending: Mapped[bool] = mapped_column(Boolean, default=False)
+    leader_stars: Mapped[int | None] = mapped_column(Integer, nullable=True)  # 1-5 for this order, from the leader
+    stars_by: Mapped[str | None] = mapped_column(String(10), nullable=True)  # leader | auto
     created_at: Mapped[datetime] = mapped_column(DateTime, default=_now)
     accepted_at: Mapped[datetime | None] = mapped_column(DateTime, nullable=True)
 
@@ -171,6 +173,7 @@ class QcCheck(Base):
     source: Mapped[str] = mapped_column(String(30), default="gemini")  # gemini | simulated | unavailable
     attempt: Mapped[int] = mapped_column(Integer, default=1)
     leader_decision: Mapped[str | None] = mapped_column(String(20), nullable=True)  # accept | rework
+    leader_stars: Mapped[int | None] = mapped_column(Integer, nullable=True)  # 1-5, given by the leader
     at: Mapped[datetime] = mapped_column(DateTime, default=_now)
     decided_at: Mapped[datetime | None] = mapped_column(DateTime, nullable=True)
 

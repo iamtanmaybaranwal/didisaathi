@@ -14,7 +14,8 @@ from ..config import settings
 from ..db.models import Ask, Buyer, Member, Message
 from .. import scheduler
 
-KINDS = {"capacity", "task_offer", "realloc_offer", "checkin", "confirm_qty", "consent", "operator_confirm"}
+KINDS = {"capacity", "task_offer", "realloc_offer", "checkin", "confirm_qty", "consent", "operator_confirm",
+         "rate_member"}
 SCRIPT_FILE = Path(__file__).resolve().parents[1] / "demo_script.json"
 
 
@@ -53,6 +54,8 @@ def compose_reply(s: Session, member: Member, ask: Ask) -> str | None:
     k = ask.kind
     if k == "capacity":
         return f"रोज़ {member.daily_capacity} बना सकती हूँ"
+    if k == "rate_member":
+        return f"{int((ask.payload or {}).get('suggested') or 4)} स्टार"
     if k in ("task_offer", "realloc_offer", "confirm_qty", "consent", "operator_confirm"):
         return "हाँ, कर दूँगी" if k in ("task_offer", "realloc_offer") else "हाँ"
     if k == "checkin":

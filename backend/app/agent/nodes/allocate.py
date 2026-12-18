@@ -50,6 +50,17 @@ def propose(s, o, note_key: str = "split_to_leader"):
     plan = plan_allocation(s, o, members=members, working_days=W, floor=int(st["fairness_floor"]))
     trace("plan", "work_split_plan", {"qty": o.qty, "working_days": W},
           {"feasible": plan["feasible"], "allocated": plan["allocated"], "extra_days": plan["extra_days_needed"]})
+    extra = 0
+    if not plan["feasible"] and plan["extra_days_needed"]:
+        # The buyer's date is too close for the whole order. Never leave pieces unassigned: plan every piece over
+        # the days really needed, and ask the buyer for the extra days once work starts.
+        extra = int(plan["extra_days_needed"])
+        tight = plan
+        plan = plan_allocation(s, o, members=members, working_days=W + extra, floor=int(st["fairness_floor"]))
+        plan = {**plan, "feasible": False, "extra_days_needed": extra, "unallocated": tight["unallocated"]}
+        W = W + extra
+        trace("plan", "work_split_replanned", {"qty": o.qty, "working_days": W},
+              {"allocated": plan["allocated"], "extra_days_to_ask_buyer": extra})
     for a in common.allocations(s, o.id, ("proposed",)):
         s.delete(a)
     s.flush()
@@ -59,7 +70,7 @@ def propose(s, o, note_key: str = "split_to_leader"):
                              status="proposed"))
     s.flush()
     pl = plan_get(o)
-    pl.update({"split": plan, "working_days": W})
+    pl.update({"split": plan, "working_days": W, "needs_extra_days": extra})
     plan_set(o, pl)
     _request_split_approval(s, o, plan["lines"], W, plan, note_key)
 
@@ -161,6 +172,11 @@ def maybe_start_production(s, o) -> bool:
     o.stage, o.substage, o.production_started_at = "in_production", "", clock.now()
     messaging.send(s, common.leader_of(s, g), render("production_started_leader"), order_id=o.id)
     scheduler.schedule(s, "checkin", common.next_time_at_hour(int(st["checkin_hour"])), order_id=o.id)
+    extra = int((o.plan or {}).get("needs_extra_days") or 0)
+    if extra:
+        from .recover import maybe_extension
+
+        maybe_extension(s, o, extra=extra, reason="capacity")
     n = autopilot.schedule_script(s, o.id)
     trace("plan", "production_started", {}, {"checkins_at": f"{st['checkin_hour']}:00 daily", "demo_script_events": n})
     return True

@@ -1,6 +1,7 @@
 """Star rating for didis: quality, timing and perfection. Pure functions, no database, no AI.
 
-quality    = photo checks passed the first time (AI said pass, or the leader accepted the piece)
+quality    = the leader's stars (each star = 20%) on photos and on each finished order; a photo without stars counts
+             100% if it passed the first time and 0% if it went back for rework
 timing     = pieces finished by the deadline, out of pieces taken
 perfection = pieces accepted at dispatch, out of pieces made
 
@@ -27,11 +28,13 @@ class Record:
     on_time: int = 0  # pieces finished by the deadline
     made: int = 0  # pieces made
     accepted: int = 0  # pieces accepted at dispatch
-    qc_checks: int = 0  # first photo checks with a final result
-    qc_passed: int = 0  # of those, passed the first time
+    qc_checks: int = 0  # quality data points: first photo checks and the leader's order stars
+    qc_passed: float = 0.0  # their total score (1 = full marks; stars / 5 when the leader rated)
+    stars_sum: int = 0  # every star the leader gave her (photos and orders)
+    stars_n: int = 0
 
 
-def _ratio(a: int, b: int) -> float | None:
+def _ratio(a: float, b: int) -> float | None:
     if b <= 0:
         return None
     return min(1.0, max(0.0, a / b))
@@ -41,14 +44,15 @@ def score(r: Record) -> dict:
     parts = {"quality": _ratio(r.qc_passed, r.qc_checks), "timing": _ratio(r.on_time, r.assigned),
              "perfection": _ratio(r.accepted, r.made)}
     have = {k: v for k, v in parts.items() if v is not None}
+    leader = {"leader_stars": round(r.stars_sum / r.stars_n, 1) if r.stars_n else None, "leader_stars_n": r.stars_n}
     if r.orders <= 0 or not have:
-        return {**parts, "score": None, "stars": 0.0, "weakest": None}
+        return {**parts, **leader, "score": None, "stars": 0.0, "weakest": None}
     total_w = sum(WEIGHTS[k] for k in have)
     avg = sum(WEIGHTS[k] * v for k, v in have.items()) / total_w
     score5 = math.floor(avg * 50 + 0.5) / 10  # one decimal, half up
     stars = math.floor(score5 * 2 + 0.5) / 2  # nearest half star
     weakest = min(have, key=lambda k: (have[k], list(WEIGHTS).index(k)))
-    return {**parts, "score": score5, "stars": stars, "weakest": weakest if have[weakest] < 0.95 else None}
+    return {**parts, **leader, "score": score5, "stars": stars, "weakest": weakest if have[weakest] < 0.95 else None}
 
 
 def rank(records: list[Record]) -> list[dict]:

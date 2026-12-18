@@ -1,7 +1,7 @@
 """Dashboard API: orders, approvals, members/ledger, audit, group settings, products, trace."""
 from __future__ import annotations
 
-from datetime import date, datetime, time as dtime
+from datetime import date, datetime, time as dtime, timedelta
 
 from fastapi import APIRouter, Depends, File, HTTPException, UploadFile
 from fastapi.responses import FileResponse
@@ -281,6 +281,53 @@ def member_statement(mid: str, format: str = "json", s: Session = Depends(get_db
         url, err = tts.synthesize(text)
         return {"text": text, "audio_url": url, "error": err}
     return {**statement.member_statement(s, m), "text": text, "member": member_dict(m)}
+
+
+@router.get("/timeline")
+def timeline(s: Session = Depends(get_db)):
+    """Demo clock (with the days skipped) and where the current order stands against the buyer's date."""
+    import math
+
+    now, off = clock.now(), clock.offset()
+    out: dict = {"now": now.isoformat(), "real_now": clock.real_now().isoformat(),
+                 "skipped_hours": round(off.total_seconds() / 3600, 2), "order": None}
+    g = s.execute(select(Group).order_by(Group.created_at)).scalars().first()
+    if g is None:
+        return out
+    o = s.execute(select(Order).where(Order.group_id == g.id, Order.is_demo_history.is_(False),
+                                      Order.deadline.is_not(None), Order.confirmed_at.is_not(None))
+                  .order_by(Order.created_at.desc())).scalars().first()
+    if o is None:
+        return out
+    start, deadline = o.confirmed_at, o.deadline
+    finished = o.dispatched_at
+    allocs = common.allocations(s, o.id, ("offered", "accepted", "done"))
+    done = sum(a.qty_done for a in allocs)
+    total_days = max(1, math.ceil((deadline - start).total_seconds() / 86400))
+    ref = finished or now
+    day = max(1, min(total_days + 30, math.floor((ref - start).total_seconds() / 86400) + 1))
+    # projected finish: remaining pieces at the team's planned daily rate
+    rate = sum(a.daily_target for a in allocs if a.status in ("accepted", "done") and a.qty_done < a.qty_assigned)
+    remaining = max(0, (o.qty or 0) - done)
+    projected = None
+    if not finished and o.stage == "in_production":
+        projected = (now + timedelta(days=math.ceil(remaining / rate))).isoformat() if rate and remaining else now.isoformat()
+    if finished:
+        diff = (deadline.date() - finished.date()).days
+        status = "done_early" if diff > 0 else "done_on_time" if diff == 0 else "done_late"
+    elif now > deadline:
+        status, diff = "late", (deadline.date() - now.date()).days
+    elif projected and datetime.fromisoformat(projected) > deadline:
+        status, diff = "at_risk", (deadline.date() - now.date()).days
+    else:
+        status, diff = "on_track", (deadline.date() - now.date()).days
+    p = common.product_of(s, o)
+    out["order"] = {"id": o.id, "product": p.name_hi_plural or p.name_hi if p else "", "qty": o.qty, "done": done,
+                    "stage": o.stage, "start": start.isoformat(), "deadline": deadline.isoformat(),
+                    "original_deadline": (o.original_deadline or deadline).isoformat(),
+                    "finished": finished.isoformat() if finished else None, "projected_finish": projected,
+                    "day": day, "total_days": total_days, "days_left_or_early": diff, "status": status}
+    return out
 
 
 @router.get("/ranking")

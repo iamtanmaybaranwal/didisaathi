@@ -111,7 +111,7 @@ def order_detail(s: Session, o: Order) -> dict:
                        "available": common.is_available(m) if m else False})
     qcs = [{"id": q.id, "member_id": q.member_id, "name": members[q.member_id].name if q.member_id in members else "?",
             "photo_url": q.photo_url, "verdict": q.verdict, "reasons": q.reasons, "reason_hi": q.reason_hi,
-            "source": q.source, "attempt": q.attempt, "leader_decision": q.leader_decision, "at": iso(q.at)}
+            "source": q.source, "attempt": q.attempt, "leader_decision": q.leader_decision, "leader_stars": q.leader_stars, "at": iso(q.at)}
            for q in s.execute(select(QcCheck).where(QcCheck.order_id == o.id).order_by(QcCheck.at.desc())).scalars()]
     approvals = [approval_dict(s, a) for a in s.execute(select(Approval).where(Approval.order_id == o.id)
                                                          .order_by(Approval.created_at)).scalars()]

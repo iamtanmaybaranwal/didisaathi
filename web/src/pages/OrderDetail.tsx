@@ -142,10 +142,10 @@ export default function OrderDetail() {
   if (!o) return <ErrorBox error={error ?? "not found"} />;
   const pending = o.approvals.filter((a: any) => a.status === "pending");
   const pay = o.payments?.[0];
-  const qcDecide = async (qc_id: string, decision: string) => {
+  const qcRate = async (qc_id: string, stars: number) => {
     try {
-      await post(`/api/orders/${o.id}/events`, { action: "qc_decision", payload: { qc_id, decision } });
-      show(decision === "rework" ? "दोबारा बनवाने को कहा · rework requested" : "पास किया · accepted");
+      await post(`/api/orders/${o.id}/events`, { action: "qc_decision", payload: { qc_id, stars } });
+      show(stars <= 2 ? `${stars} ★ · दोबारा बनवाने को कहा · rework requested` : `${stars} ★ दिए · rated`);
     } catch (e: any) {
       show(e.message, "err");
     }
@@ -215,14 +215,21 @@ export default function OrderDetail() {
                       <span className="hi font-semibold">{q.name}</span>
                       <span className={`chip ${q.verdict === "pass" ? "bg-emerald-100 text-emerald-800" : q.verdict === "flag" ? "bg-rose-100 text-rose-800" : "bg-amber-100 text-amber-800"}`}>{q.verdict}</span>
                       {q.source === "simulated" ? <SimLabel>SIMULATED QC</SimLabel> : <span className="chip bg-pink-100 text-pink-700">AI सुझाव · {q.source}</span>}
+                      {q.leader_stars ? <span className="chip bg-amber-100 text-amber-800 ring-1 ring-amber-300">{"★".repeat(q.leader_stars)}{"☆".repeat(5 - q.leader_stars)} लीडर</span> : null}
                       {q.leader_decision ? <span className="chip bg-white ring-1 ring-pink-200">leader: {q.leader_decision}</span> : null}
                     </div>
                     <p className="hi mt-1">{q.reason_hi}</p>
                     <p className="text-xs text-mauve">{(q.reasons || []).join("; ")}</p>
-                    {q.verdict !== "pass" && !q.leader_decision ? (
-                      <div className="mt-2 flex gap-2">
-                        <button className="btn-primary !py-1.5" onClick={() => qcDecide(q.id, "rework")}>दोबारा बनवाएँ · Rework</button>
-                        <button className="btn-soft !py-1.5" onClick={() => qcDecide(q.id, "accept")}>ठीक है · Accept</button>
+                    {!q.leader_decision ? (
+                      <div className="mt-2">
+                        <p className="hi mb-1 text-xs font-semibold text-rose-ink">स्टार दीजिए · Rate 1-5 (1-2 = rework)</p>
+                        <div className="flex flex-wrap gap-1">
+                          {[5, 4, 3, 2, 1].map((n) => (
+                            <button key={n} className={`${n >= 3 ? "btn-soft" : "btn-primary"} !px-2.5 !py-1 !text-xs`} onClick={() => qcRate(q.id, n)}>
+                              {n} ★{n <= 2 ? " दोबारा" : ""}
+                            </button>
+                          ))}
+                        </div>
                       </div>
                     ) : null}
                   </div>

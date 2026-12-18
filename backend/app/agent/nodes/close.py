@@ -8,7 +8,7 @@ from ...domain.money import fmt_inr
 from ...templates import render
 from ..runtime import tool
 from ..tools import asks, common, messaging
-from ..tools.rating import publish_ratings
+from ..tools.rating import start_leader_rating
 from ._util import EV, ORDER, S, done
 
 
@@ -42,7 +42,7 @@ def close(state):
     asks.close_all(s, order_id=o.id, why="order closed")
     f = int(((o.plan or {}).get("payout") or {}).get("F", 0))
     messaging.send(s, leader, render("closed_leader", F=fmt_inr(f)), order_id=o.id, labels=["SIMULATED PAYOUT"])
-    publish_ratings(s, o)
+    start_leader_rating(s, o)
     n = s.execute(select(func.count()).select_from(AuditLog).where(AuditLog.entity_id == o.id)).scalar() or 0
     head = s.execute(select(AuditLog.hash).order_by(AuditLog.id.desc()).limit(1)).scalar()
     audit.append(s, actor="system", action="order.sealed", entity="order", entity_id=o.id,
