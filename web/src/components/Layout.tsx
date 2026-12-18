@@ -4,6 +4,7 @@ import { getActor, post, setActor } from "../lib/api";
 import { useLive } from "../lib/live";
 import { useApi } from "../lib/useApi";
 import Icon, { type IconName } from "./Icon";
+import LanguageMenu from "./LanguageMenu";
 import TimelineBar from "./TimelineBar";
 import { TourProvider } from "./Tour";
 
@@ -107,6 +108,7 @@ export default function Layout() {
                 <span className="relative inline-flex h-3 w-3 rounded-full bg-amber-500 ring-2 ring-white" />
               </span>
             </NavLink>
+            <LanguageMenu />
             <select aria-label="View as" value={actor} onChange={(e) => change(e.target.value)} className="input !w-auto !py-1.5 !text-xs">
               <option value="leader">Leader view</option>
               <option value="admin">Admin view</option>

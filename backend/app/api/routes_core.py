@@ -348,7 +348,47 @@ def ranking(s: Session = Depends(get_db), who: Actor = Depends(actor)):
     return {"members": rows, "stars": stars, "weights": rating.rating_dom.WEIGHTS, "last_orders": rating.LAST_N}
 
 
+@router.get("/languages")
+def languages():
+    from .. import i18n
+
+    return i18n.options()
+
+
+class LanguageIn(BaseModel):
+    language: str
+
+
+@router.put("/buyers/{bid}/language")
+def buyer_language(bid: str, body: LanguageIn, s: Session = Depends(get_db)):
+    from .. import i18n
+
+    b = s.get(Buyer, bid)
+    if b is None:
+        raise HTTPException(404, "buyer not found")
+    if not i18n.valid(body.language):
+        raise HTTPException(400, "unknown language")
+    b.language = body.language
+    return {"ok": True}
+
+
+@router.put("/group/language")
+def group_language(body: LanguageIn, s: Session = Depends(get_db)):
+    """Set every didi (and the buyers) to one language at once."""
+    from .. import i18n
+
+    if not i18n.valid(body.language):
+        raise HTTPException(400, "unknown language")
+    g = _group(s)
+    for m in s.execute(select(Member).where(Member.group_id == g.id)).scalars():
+        m.language = body.language
+    for b in s.execute(select(Buyer)).scalars():
+        b.language = body.language
+    return {"ok": True}
+
+
 class MemberPatch(BaseModel):
+    language: str | None = None
     autopilot: bool | None = None
     channel: str | None = None
     phone: str | None = None
@@ -361,6 +401,11 @@ def patch_member(mid: str, body: MemberPatch, s: Session = Depends(get_db), who:
     if m is None:
         raise HTTPException(404, "member not found")
     upd = {k: v for k, v in body.model_dump().items() if v is not None}
+    if "language" in upd:
+        from .. import i18n
+
+        if not i18n.valid(upd["language"]):
+            raise HTTPException(400, "unknown language")
     if "channel" in upd and upd["channel"] not in ("simulator", "whatsapp", "ivr"):
         raise HTTPException(400, "channel must be simulator, whatsapp or ivr")
     for k, v in upd.items():

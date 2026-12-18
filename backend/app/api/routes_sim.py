@@ -57,6 +57,7 @@ def sim_phones(s: Session = Depends(get_db)):
         pend = asks.latest_open(s, "buyer", b.id)
         out.append({"key": f"buyer:{b.id}", "type": "buyer", "id": b.id, "name": b.name, "name_en": "Buyer",
                     "role": "buyer", "channel": b.channel, "phone": b.phone, "autopilot": False,
+                    "language": b.language or "hi",
                     "pending": {"id": pend.id, "kind": pend.kind} if pend else None})
     return out
 

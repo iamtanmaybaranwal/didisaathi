@@ -6,6 +6,7 @@ import { get, post, postForm, put } from "../lib/api";
 import { ASK_LABEL, time } from "../lib/format";
 import { useLive } from "../lib/live";
 import { useApi } from "../lib/useApi";
+import { LANGS } from "../lib/languages";
 import { makeRecognizer, playMessage } from "../lib/voice";
 
 type Phone = any;
@@ -127,6 +128,19 @@ function PhoneCard({ p, autoplay, focus, onFocus, toast }: { p: Phone; autoplay:
     r.mr.stop();
   };
 
+  const [lang, setLang] = useState<string>(p.language || "hi");
+  useEffect(() => setLang(p.language || "hi"), [p.language]);
+  const changeLang = async (code: string) => {
+    setLang(code);
+    try {
+      if (p.type === "buyer") await put(`/api/buyers/${p.id}/language`, { language: code });
+      else await put(`/api/members/${p.id}`, { language: code }, "PATCH");
+      toast(`${p.name}: ${LANGS.find((l) => l.code === code)?.native ?? code}`);
+    } catch (e: any) {
+      toast(e.message, "err");
+    }
+  };
+
   const toggleAuto = async () => {
     try {
       await put(`/api/members/${p.id}`, { autopilot: !p.autopilot }, "PATCH");
@@ -154,7 +168,17 @@ function PhoneCard({ p, autoplay, focus, onFocus, toast }: { p: Phone; autoplay:
             </button>
           ) : null}
         </div>
-        {p.pending ? <p className="mt-1 flex items-center gap-1 text-[10px] opacity-90"><Icon name="clock" size={11} /> waiting for: {ASK_LABEL[p.pending.kind] ?? p.pending.kind}</p> : null}
+        <div className="mt-1 flex items-center justify-between gap-2">
+          {p.pending ? <p className="flex min-w-0 items-center gap-1 truncate text-[10px] opacity-90"><Icon name="clock" size={11} /> waiting for: {ASK_LABEL[p.pending.kind] ?? p.pending.kind}</p> : <span />}
+          <label className="notranslate flex shrink-0 items-center gap-1 rounded-full bg-white/20 px-1.5 py-0.5 text-[10px]" translate="no"
+            onClick={(e) => e.stopPropagation()} title="इस फ़ोन की भाषा · this phone's message language">
+            <Icon name="globe" size={11} />
+            <select value={lang} onChange={(e) => changeLang(e.target.value)} aria-label="Message language"
+              className="max-w-[6.5rem] cursor-pointer bg-transparent font-semibold text-white outline-none [&>option]:text-rose-ink">
+              {LANGS.map((l) => <option key={l.code} value={l.code}>{l.native}</option>)}
+            </select>
+          </label>
+        </div>
       </div>
       <div ref={box} className="scroll-thin flex-1 space-y-2 overflow-y-auto bg-[radial-gradient(circle_at_20%_20%,#fdf2f8,transparent_60%)] p-2">
         {msgs.map((m) => <Bubble key={m.id} m={m} onButton={(id, title) => send({ button_id: id, text: title })} />)}
@@ -208,6 +232,17 @@ export default function Simulator() {
       setSwitching(false);
     }
   };
+  const [groupLang, setGroupLang] = useState("");
+  const setEveryoneLang = async (code: string) => {
+    setGroupLang(code);
+    try {
+      await put("/api/group/language", { language: code });
+      show(`सबकी भाषा · everyone: ${LANGS.find((l) => l.code === code)?.native ?? code}`);
+      reload();
+    } catch (e: any) {
+      show(e.message, "err");
+    }
+  };
   const list = useMemo(() => {
     const ps = phones ?? [];
     const sorted = [...ps].sort((a, b) => rank(a) - rank(b));
@@ -233,6 +268,24 @@ export default function Simulator() {
             <AdminReset toast={show} onDone={reload} />
           </div>
         } />
+      <div className="card mb-3 flex flex-col gap-2 p-4 md:flex-row md:items-center">
+        <div className="min-w-0 flex-1">
+          <p className="hi flex items-center gap-1.5 text-sm font-bold text-rose-ink"><Icon name="globe" size={16} className="text-pink-600" /> दीदियों की भाषा · Message language</p>
+          <p className="mt-0.5 text-xs text-mauve">
+            29 languages, including Kannada, Tamil, Telugu, Malayalam and Tulu. Each phone has its own language (top of the phone),
+            or set everyone here. Messages are translated by the AI (Gemini) and voice notes are spoken by Sarvam in 11 languages.
+            Without an AI key the Hindi text is sent, and labelled.
+          </p>
+        </div>
+        <label className="notranslate flex shrink-0 items-center gap-2 rounded-2xl border-2 border-pink-200 bg-white px-3 py-2" translate="no">
+          <span className="text-xs font-semibold text-mauve">सबके लिए · Everyone</span>
+          <select value={groupLang} onChange={(e) => e.target.value && setEveryoneLang(e.target.value)}
+            className="cursor-pointer bg-transparent text-sm font-bold text-rose-ink outline-none" aria-label="Everyone's message language">
+            <option value="">चुनिए · Choose</option>
+            {LANGS.map((l) => <option key={l.code} value={l.code}>{l.native} · {l.en}</option>)}
+          </select>
+        </label>
+      </div>
       <div className="card mb-4 flex flex-col gap-3 p-4 md:flex-row md:items-center">
         <div className="min-w-0 flex-1">
           <p className="hi text-sm font-bold text-rose-ink">दीदियों के जवाब · Didi replies</p>

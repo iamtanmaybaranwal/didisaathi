@@ -41,6 +41,15 @@ export default function TimelineBar() {
   const pctTime = o ? Math.min(100, Math.round((100 * Math.min(o.day, o.total_days)) / o.total_days)) : 0;
   const pctWork = o && o.qty ? Math.min(100, Math.round((100 * o.done) / o.qty)) : 0;
   const n = o ? Math.abs(o.days_left_or_early) : 0;
+  const msLeft = o && !o.finished ? new Date(o.deadline).getTime() - new Date(t.now).getTime() : 0;
+  const countdown = (() => {
+    if (!o || o.finished) return "";
+    const late = msLeft < 0;
+    const h = Math.floor(Math.abs(msLeft) / 3_600_000);
+    const d = Math.floor(h / 24);
+    const txt = [d ? `${d} दिन` : "", `${h - d * 24} घंटे`].filter(Boolean).join(" ");
+    return late ? `डिलीवरी की तारीख ${txt} पहले निकल गई` : `डिलीवरी में ${txt} बाकी`;
+  })();
   const note = !o ? "" : o.status === "done_early" ? `${n} दिन पहले`
     : o.status === "done_late" ? `${n} दिन देर से`
     : o.status === "done_on_time" ? "ठीक तारीख पर"
@@ -67,6 +76,11 @@ export default function TimelineBar() {
             <span className="hi text-mauve">ख़रीदार की तारीख: <b className="text-rose-ink">{hiDate(o.deadline)}</b>
               {o.original_deadline !== o.deadline ? <span className="text-amber-700"> (पहले {hiDate(o.original_deadline)})</span> : null}</span>
             <span className={`chip ring-1 ${st.cls}`}><span className="hi">{st.hi}</span> · {note}</span>
+            {countdown ? (
+              <span className={`hi inline-flex items-center gap-1 rounded-lg px-2 py-0.5 font-bold ${msLeft < 0 ? "bg-rose-600 text-white" : "bg-pink-600 text-white"}`}>
+                <Icon name="clock" size={12} /> {countdown}
+              </span>
+            ) : null}
             <span className="flex w-full items-center gap-2">
               <span className="w-10 text-[10px] text-mauve">समय</span>
               <span className="relative h-1.5 flex-1 overflow-hidden rounded-full bg-pink-100">

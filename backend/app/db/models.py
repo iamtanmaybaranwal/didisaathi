@@ -50,6 +50,7 @@ class Member(Base):
     reliability: Mapped[float] = mapped_column(Float, default=0.8)
     has_smartphone: Mapped[bool] = mapped_column(Boolean, default=True)
     channel: Mapped[str] = mapped_column(String(20), default="simulator")  # simulator | whatsapp | ivr
+    language: Mapped[str | None] = mapped_column(String(12), nullable=True)  # i18n code; empty = Hindi
     consent_at: Mapped[datetime | None] = mapped_column(DateTime, nullable=True)
     consent_audio_url: Mapped[str | None] = mapped_column(String(300), nullable=True)
     upi_handle_mock: Mapped[str | None] = mapped_column(String(100), nullable=True)
@@ -69,6 +70,7 @@ class Buyer(Base):
     type: Mapped[str] = mapped_column(String(50), default="retailer")
     address: Mapped[str] = mapped_column(String(300), default="")
     channel: Mapped[str] = mapped_column(String(20), default="simulator")
+    language: Mapped[str | None] = mapped_column(String(12), nullable=True)  # i18n code; empty = Hindi
     created_at: Mapped[datetime] = mapped_column(DateTime, default=_now)
 
 

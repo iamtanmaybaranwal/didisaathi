@@ -129,7 +129,8 @@ def handle(s: Session, message_id: str) -> None:
     if m.audio_url and not m.transcript:
         path = settings.media_dir / m.audio_url.removeprefix("/media/")
         try:
-            text, provider, errs = stt.transcribe(path.read_bytes(), (m.entities or {}).get("mime", "audio/ogg"))
+            text, provider, errs = stt.transcribe(path.read_bytes(), (m.entities or {}).get("mime", "audio/ogg"),
+                                                  getattr(party, "language", None))
             m.transcript = text
             trace("tool", "speech_to_text", {"message": m.id, "provider": provider}, {"transcript": text,
                                                                                        "fallback_errors": errs})

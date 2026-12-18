@@ -8,7 +8,7 @@ import time
 
 from sqlalchemy.orm import Session
 
-from ... import audit, clock
+from ... import audit, clock, i18n
 from ...bus import bus
 from ...channels import ivr_mock, simulator, whatsapp
 from ...channels.base import Button
@@ -25,7 +25,7 @@ def message_dict(m: Message) -> dict:
         "member_id": m.member_id, "buyer_id": m.buyer_id, "text": m.text, "audio_url": m.audio_url,
         "image_url": m.image_url, "transcript": m.transcript, "intent": m.intent, "entities": m.entities or {},
         "buttons": m.buttons or [], "labels": m.labels or [], "ask_id": m.ask_id, "order_id": m.order_id,
-        "status": m.status, "at": m.at.isoformat() if m.at else None,
+        "status": m.status, "at": m.at.isoformat() if m.at else None, "lang": (m.entities or {}).get("lang") or "hi",
     }
 
 
@@ -68,7 +68,7 @@ def _public_link(url: str | None) -> str | None:
 def _send_whatsapp(m: Message, party: Member | Buyer, voice: bool) -> None:
     audio_file = None
     if voice and tts.enabled():
-        url, err = tts.synthesize(m.text)
+        url, err = tts.synthesize(m.text, (m.entities or {}).get("lang"))
         if url:
             m.audio_url = url
             try:
@@ -105,12 +105,21 @@ def send(s: Session, party: Member | Buyer, text: str, *, order_id: str | None =
         if whatsapp.auth_paused():
             lbls.append("FALLBACK: WhatsApp token expired → simulator")
     btns = buttons if buttons is not None else buttons_for(party, ask)
+    lang = getattr(party, "language", None) or i18n.DEFAULT
+    hi_text = text
+    if lang != i18n.DEFAULT:
+        text, ok = i18n.translate(text, lang)
+        if ok:
+            btns = [{**b, "title": i18n.translate(b["title"], lang)[0]} for b in btns]
+        else:
+            lbls.append("अनुवाद नहीं हो पाया · Hindi")
     if channel == "ivr":
         lbls.append(ivr_mock.LABEL)
     m = Message(direction="out", channel=channel, party_type=ptype, member_id=party.id if ptype == "member" else None,
                 buyer_id=party.id if ptype == "buyer" else None, phone=party.phone, text=text, buttons=btns, labels=lbls,
                 image_url=image_url,
-                ask_id=ask.id if ask else None, order_id=order_id, at=clock.now())
+                ask_id=ask.id if ask else None, order_id=order_id, at=clock.now(),
+                entities={"lang": lang, "hi_text": hi_text} if text != hi_text else {"lang": lang})
     s.add(m)
     s.flush()
     if channel == "whatsapp":

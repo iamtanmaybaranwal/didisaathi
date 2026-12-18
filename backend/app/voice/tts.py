@@ -30,8 +30,8 @@ def url_for(path: Path) -> str:
     return "/media/" + path.relative_to(settings.media_dir).as_posix()
 
 
-def _request(text: str) -> bytes:
-    body = {"text": text[:1400], "target_language_code": "hi-IN", "speaker": settings.sarvam_speaker,
+def _request(text: str, lang_code: str = "hi-IN") -> bytes:
+    body = {"text": text[:1400], "target_language_code": lang_code, "speaker": settings.sarvam_speaker,
             "model": settings.sarvam_tts_model}
     headers = {"api-subscription-key": settings.sarvam_api_key}
     r = httpx.post("https://api.sarvam.ai/text-to-speech", headers=headers, json=body, timeout=40)
@@ -46,11 +46,16 @@ def _request(text: str) -> bytes:
     return base64.b64decode(audios[0])
 
 
-def synthesize(text: str) -> tuple[str | None, str | None]:
-    """Returns (audio_url, error)."""
+def synthesize(text: str, lang: str | None = None) -> tuple[str | None, str | None]:
+    """Returns (audio_url, error). lang is an i18n code; languages Sarvam cannot speak get no voice note."""
+    from .. import i18n
+
     if not text.strip():
         return None, "empty text"
-    path = cache_path(text)
+    code = i18n.voice_code(lang)
+    if code is None:
+        return None, f"no Sarvam voice for {lang}"
+    path = cache_path(f"{code}|{text}" if code != "hi-IN" else text)
     if path.exists():
         return url_for(path), None
     if not enabled():
@@ -58,7 +63,7 @@ def synthesize(text: str) -> tuple[str | None, str | None]:
     last = None
     for attempt in range(3):
         try:
-            path.write_bytes(_request(text))
+            path.write_bytes(_request(text, code))
             return url_for(path), None
         except Exception as e:  # noqa: BLE001
             last = e

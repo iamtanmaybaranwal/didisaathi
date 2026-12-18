@@ -58,14 +58,35 @@ To motivate the group, every didi gets a rating out of 5 stars from her last 5 f
 
 | Part | Weight | What it measures |
 |---|---|---|
-| Quality (गुणवत्ता) | 40% | Photo checks passed the first time (AI said pass, or the leader accepted the piece) |
+| Quality (गुणवत्ता) | 40% | The leader's stars on photos and on each finished order (a photo she did not rate counts as pass or rework) |
 | Timing (समय पर) | 40% | Pieces finished before the deadline, out of pieces taken |
 | Perfection (पास हुए पीस) | 20% | Pieces accepted at dispatch, out of pieces made |
 
-When an order closes, each didi hears her own score with one tip for her weakest part, and the top 3 are
-announced as the group's star didis. Badges: स्टार दीदी, समय की पक्की (most on time), हर फ़ोटो पास, हर पीस पास.
+**The leader gives the stars from her own phone.** Every photo a didi sends reaches the leader with the photo
+itself and 1–5 star buttons; the AI suggests a number, 1–2 stars sends the piece back for rework, and the didi
+hears her stars at once. When an order is finished the leader rates every didi one by one. If she does not answer
+in 12 hours the suggested stars are used, so an order never waits on her. Then each didi hears her own score with
+one tip for her weakest part, and the top 3 are announced as the group's star didis. The Star didis page has a
+separate bar of the leader's stars for each didi. Badges: स्टार दीदी, समय की पक्की (most on time), हर फ़ोटो पास, हर पीस पास.
 A didi sees only her own score (and the star names); buyers see nothing. Ratings are for recognition only: pay
 depends only on accepted pieces. The rating is plain code in `backend/app/domain/rating.py`, not AI.
+
+## Timeline and the buyer's date
+A bar under the header shows the demo date and time, how far time was skipped (for example 1 Dec 10:10 + 3 days
+= 4 Dec 10:10), the order's day (day 4 of 10), the buyer's date, a countdown to delivery, whether the work is on
+track, and the date it will finish at the current pace. Skipping time runs everything that would have happened
+in between: evening counts, reminders and sickness.
+
+If the buyer's date is too close for the whole order, every piece is still planned (over the days really needed),
+and once work starts the agent asks the leader, then the buyer, for the extra days.
+
+## Languages
+29 languages, including Kannada, Tamil, Telugu, Malayalam and Tulu:
+- **Website:** the भाषा · Language dropdown in the header translates the whole site (Google's website translator).
+- **Messages:** every phone in the Simulator has its own language, or set everyone at once. Messages are written
+  in Hindi and translated by Gemini; Sarvam speaks voice notes in 11 languages (hi, en, kn, ta, te, ml, mr, gu, bn,
+  pa, or) and understands speech in them. Yes/no is understood in South Indian languages even without the AI.
+  Without a Gemini key the Hindi text is sent and labelled.
 
 ## Run it yourself
 
@@ -122,11 +143,12 @@ All names, phones and numbers in the demo data are fictional.
 ```powershell
 cd backend; .\.venv\Scripts\python.exe -m pytest
 ```
-70 tests cover pricing, allocation, reallocation and payout (including the worked example, exact to the paisa);
+77 tests cover pricing, allocation, reallocation and payout (including the worked example, exact to the paisa);
 audit-chain tamper detection; Hindi number words ("बारह", "डेढ़ दर्जन"); intents; full multi-day orders with sickness
 recovery, quality rework and quorum payout; `send_payout` refused without approval; members cannot read each
 other's records; buyers never see member names or phones; duplicate WhatsApp deliveries; expired WhatsApp tokens;
-the admin password; the Auto / Manual reply switch; and the star didi rating, ranking and its privacy rules.
+the admin password; the Auto / Manual reply switch; the star didi rating, ranking and its privacy rules; the leader's stars from her phone and the 12-hour fallback;
+a buyer date that is too close; and languages.
 
 ## Project layout
 ```

@@ -17,7 +17,7 @@ class STTError(Exception):
     pass
 
 
-def _sarvam(wav: bytes) -> str:
+def _sarvam(wav: bytes, lang_code: str = "hi-IN") -> str:
     last = None
     for attempt in range(3):
         try:
@@ -25,7 +25,7 @@ def _sarvam(wav: bytes) -> str:
                 "https://api.sarvam.ai/speech-to-text",
                 headers={"api-subscription-key": settings.sarvam_api_key},
                 files={"file": ("voice.wav", wav, "audio/wav")},
-                data={"model": settings.sarvam_stt_model, "language_code": "hi-IN"},
+                data={"model": settings.sarvam_stt_model, "language_code": lang_code},
                 timeout=40,
             )
             if r.status_code >= 500 or r.status_code == 429:
@@ -43,7 +43,7 @@ def _sarvam(wav: bytes) -> str:
     raise STTError(f"sarvam failed: {last}")
 
 
-def transcribe(data: bytes, mime: str) -> tuple[str, str, list[str]]:
+def transcribe(data: bytes, mime: str, lang: str | None = None) -> tuple[str, str, list[str]]:
     """Returns (transcript, provider, errors). Raises STTError when every provider failed."""
     if drills.stt_off:
         raise STTError("speech-to-text switched off (failure drill)")
@@ -55,7 +55,9 @@ def transcribe(data: bytes, mime: str) -> tuple[str, str, list[str]]:
         errors.append(f"ffmpeg: {e}")
     if settings.sarvam_enabled and wav:
         try:
-            return _sarvam(wav), "sarvam", errors
+            from .. import i18n
+
+            return _sarvam(wav, i18n.voice_code(lang) or "unknown"), "sarvam", errors
         except Exception as e:  # noqa: BLE001
             errors.append(str(e)[:200])
     if llm.available():

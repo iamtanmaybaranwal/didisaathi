@@ -3,6 +3,7 @@ import { createRoot } from "react-dom/client";
 import { BrowserRouter, Route, Routes } from "react-router-dom";
 import "./index.css";
 import Layout from "./components/Layout";
+import { startSiteTranslator } from "./lib/languages";
 import { LiveProvider } from "./lib/live";
 import Approvals from "./pages/Approvals";
 import Audit from "./pages/Audit";
@@ -17,6 +18,8 @@ import Ranking from "./pages/Ranking";
 import Settings from "./pages/Settings";
 import Simulator from "./pages/Simulator";
 import Trace from "./pages/Trace";
+
+startSiteTranslator();
 
 createRoot(document.getElementById("root")!).render(
   <StrictMode>

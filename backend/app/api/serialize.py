@@ -22,7 +22,7 @@ def member_dict(m: Member) -> dict:
             "daily_capacity": m.daily_capacity, "reliability": m.reliability, "has_smartphone": m.has_smartphone,
             "autopilot": m.autopilot, "active": m.active and m.left_at is None, "consent_at": iso(m.consent_at),
             "unavailable_until": iso(m.unavailable_until), "upi_handle_mock": m.upi_handle_mock, "skills": m.skills,
-            "left_at": iso(m.left_at)}
+            "left_at": iso(m.left_at), "language": m.language or "hi"}
 
 
 def product_dict(p: Product | None) -> dict | None:

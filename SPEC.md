@@ -67,3 +67,9 @@ Choices the spec left open, or where the build deliberately differs from it.
 - **Star didi rating.** Quality 40% (first photo check passed), timing 40% (pieces on time), perfection 20% (pieces
   accepted out of pieces made), over each didi's last 5 finished orders; top 3 are "स्टार दीदी". It is sent after an
   order closes, is for recognition only (pay never depends on it), and a didi sees only her own score.
+- **The leader rates with stars.** Every photo goes to the leader (with the photo) for 1-5 stars; 1-2 = rework.
+  After an order she rates every didi one by one. Unanswered after 12 hours: the suggested stars are used.
+- **Tight buyer dates.** An infeasible split is planned over the days really needed (never leaving pieces
+  unassigned), and an extension is asked once production starts.
+- **Languages.** Templates stay Hindi; outgoing text is translated per party language by Gemini (cached), with
+  Hindi as the labelled fallback. The website uses Google's website translator, loaded only when chosen.

@@ -1,3 +1,4 @@
+import { speechTag } from "./languages";
 import { get } from "./api";
 
 // Play a message: Sarvam TTS audio from the server when available, else the browser's Hindi voice.
@@ -9,19 +10,21 @@ export function stopVoice() {
   if ("speechSynthesis" in window) window.speechSynthesis.cancel();
 }
 
-export function speakBrowser(text: string) {
+export function speakBrowser(text: string, lang: string = "hi") {
   if (!("speechSynthesis" in window)) return;
   window.speechSynthesis.cancel();
-  const u = new SpeechSynthesisUtterance(text.replace(/₹/g, "रुपये "));
-  u.lang = "hi-IN";
+  const tag = speechTag(lang);
+  const u = new SpeechSynthesisUtterance(lang === "hi" ? text.replace(/₹/g, "रुपये ") : text);
+  u.lang = tag;
   const voices = window.speechSynthesis.getVoices();
-  const hi = voices.find((v) => v.lang?.toLowerCase().startsWith("hi")) ?? null;
+  const base = tag.split("-")[0].toLowerCase();
+  const hi = voices.find((v) => v.lang?.toLowerCase().startsWith(base)) ?? null;
   if (hi) u.voice = hi;
   u.rate = 0.95;
   window.speechSynthesis.speak(u);
 }
 
-export async function playMessage(msg: { id: string; text: string; audio_url?: string | null; direction: string }) {
+export async function playMessage(msg: { id: string; text: string; audio_url?: string | null; direction: string; lang?: string }) {
   stopVoice();
   let url = msg.audio_url ?? null;
   if (!url && msg.direction === "out") {
@@ -41,7 +44,7 @@ export async function playMessage(msg: { id: string; text: string; audio_url?: s
       /* fall back */
     }
   }
-  speakBrowser(msg.text);
+  speakBrowser(msg.text, msg.lang || "hi");
 }
 
 // Browser speech recognition (Chrome/Edge) gives a free Hindi transcript as a fallback for STT.
