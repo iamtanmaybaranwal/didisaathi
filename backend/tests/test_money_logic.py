@@ -156,3 +156,15 @@ def test_largest_remainder_and_formatting():
     assert fmt_inr(2830) == "₹28.30"
     assert fmt_inr(113_200, always_decimals=True) == "₹1,132.00"
     assert fmt_inr(1_234_567_800) == "₹1,23,45,678"
+
+
+def test_stretch_gives_out_every_piece_within_the_date():
+    p = allocation.plan(2000, caps(), W=8, stretch=True)
+    assert p["allocated"] == 2000 and p["unallocated"] == 0 and p["overtime"] > 0
+
+
+def test_reallocation_with_stretch_never_leaves_pieces():
+    r = allocation.reallocate(100, [allocation.Candidate("x", 30, 1, 10), allocation.Candidate("y", 0, 1, 30)],
+                              stretch=True)
+    assert r["placed"] == 100 and r["unplaced"] == 0
+    assert {l["member_id"] for l in r["lines"]} == {"x", "y"}

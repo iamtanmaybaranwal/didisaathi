@@ -239,13 +239,13 @@ def route(s: Session, m: Message, party, role: str, parsed: dict, ask: Ask | Non
     if intent == "unavailable":
         if order:
             m.order_id = order.id
-            graph.run(order.id, {"type": "unavailable", "member_id": member.id, "days": ents.get("days", 2),
+            graph.run(order.id, {"type": "unavailable", "member_id": member.id, "days": ents.get("days", 1),
                                  "reason": ents.get("reason", text)})
         else:
             from datetime import timedelta
 
-            member.unavailable_until = clock.now() + timedelta(days=int(ents.get("days", 2)))
-            messaging.send(s, member, render("unavailable_ack", name=member.name, qty=0))
+            member.unavailable_until = clock.now() + timedelta(days=int(ents.get("days", 1)))
+            messaging.send(s, member, render("unavailable_ack", name=member.name, days=int(ents.get("days", 1))))
         return
     if intent == "report_progress" and ents.get("qty") is not None:
         if order:

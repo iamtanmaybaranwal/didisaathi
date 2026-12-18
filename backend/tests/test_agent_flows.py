@@ -63,7 +63,8 @@ def test_full_lifecycle_with_recovery_qc_and_quorum_payout():
         o = s.get(Order, order_id)
         sunita = member(s, "Sunita")
         a = common.allocation_for(s, o.id, sunita.id)
-        assert a.qty_assigned == a.qty_done, "Sunita's remaining pieces were released"
+        # she keeps only what she can make after she is back; the rest went to the others
+        assert a.qty_assigned - a.qty_done <= a.daily_target * 10
         pools = (o.plan or {}).get("pools") or {}
         assert pools and all(not p["pending"] for p in pools.values())
         taken = sum(sum(p["accepted"].values()) for p in pools.values())
@@ -88,6 +89,11 @@ def test_full_lifecycle_with_recovery_qc_and_quorum_payout():
         qc = s.execute(select(QcCheck).where(QcCheck.member_id == pooja.id, QcCheck.order_id == o.id)).scalars().first()
         assert qc is not None and qc.verdict == "flag" and qc.source == "simulated"
         assert open_ask(s, kiran.id, "qc_decision") is not None
+        # every didi (not only one) sent a photo of her work, and each photo reached the leader's phone
+        senders = set(s.execute(select(QcCheck.member_id).where(QcCheck.order_id == o.id)).scalars())
+        others = [m.id for m in common.active_members(s, o.group_id) if m.id != kiran.id]
+        assert set(others) <= senders, f"{len(senders)} of {len(others)} didis sent a photo"
+        assert len([m for m in outbox(s, kiran.id) if m.image_url]) >= len(others)
     say(lkey, "2")  # 2 stars: make it again
     with dbs.session_scope() as s:
         assert s.get(QcCheck, qc.id).leader_decision == "rework" and s.get(QcCheck, qc.id).leader_stars == 2
@@ -214,29 +220,34 @@ def test_low_confidence_number_is_read_back_and_unknown_text_goes_to_leader():
         assert "रीना दीदी का संदेश" in outbox(s, kid)[-1].text
 
 
-def test_extension_when_deadline_at_risk_and_buyer_never_sees_member_names():
+def test_half_the_group_away_still_finishes_by_the_buyers_date_without_asking_for_time():
     fresh()
     order_id, bkey, lkey = start_order_to_production()
     with dbs.session_scope() as s:
-        names = [m.name for m in common.active_members(s, the_order(s).group_id)]
-    # half the group falls sick at once: nobody has enough spare capacity
-    for en in ["Sunita", "Reena", "Meena", "Lalita", "Mamta", "Anita", "Savita", "Pooja"]:
+        o = s.get(Order, order_id)
+        deadline = o.deadline
+        names = [m.name for m in common.active_members(s, o.group_id)]
+    # half the group falls sick at once: their work is shared among the others, the buyer's date stays
+    away = ["Sunita", "Reena", "Meena", "Lalita", "Mamta", "Anita", "Savita", "Pooja"]
+    for en in away:
         with dbs.session_scope() as s:
             mid = member(s, en).id
         say(f"member:{mid}", "बुखार है, 9 दिन नहीं कर पाऊँगी")
-    warp(0.1)
+    warp(0.1)  # Auto reply: the others accept the extra pieces
     with dbs.session_scope() as s:
         o = s.get(Order, order_id)
-        apr = pending_approval(s, o.id, "extension")
-        assert apr is not None and apr.payload["extra_days"] >= 1
-        assert open_ask(s, buyer(s).id, "extension_buyer") is None, "not sent before the leader approves"
-    say(lkey, "हाँ")
+        assert s.execute(select(Approval).where(Approval.order_id == o.id, Approval.type == "extension")).first() is None
+        assert open_ask(s, buyer(s).id, "extension_buyer") is None, "the buyer is never asked for more time"
+        assert sum(a.qty_assigned for a in common.allocations(s, o.id)) == 500, "every piece has a didi"
+        sick = {member(s, en).id for en in away}
+        for a in common.allocations(s, o.id):
+            if a.member_id in sick:
+                assert a.qty_assigned == a.qty_done, "away beyond the date: all her pieces moved"
+    warp(24 * 10)
     with dbs.session_scope() as s:
-        b = buyer(s)
-        assert open_ask(s, b.id, "extension_buyer") is not None
-        for msg in outbox(s, b.id):
+        o = s.get(Order, order_id)
+        assert o.deadline == deadline
+        assert sum(a.qty_done for a in common.allocations(s, o.id)) == 500
+        assert o.substage == "awaiting_dispatch_confirm" or o.dispatched_at is not None, (o.stage, o.substage)
+        for msg in outbox(s, buyer(s).id):
             assert not any(n in msg.text for n in names), msg.text
-    say(bkey, "हाँ")
-    with dbs.session_scope() as s:
-        o = s.get(Order, order_id)
-        assert o.deadline > o.original_deadline

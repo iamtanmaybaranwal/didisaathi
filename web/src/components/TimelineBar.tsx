@@ -58,7 +58,8 @@ export default function TimelineBar() {
   return (
     <div className="border-b border-pink-200/70 bg-gradient-to-r from-pink-50 via-white to-pink-50" data-tour="timeline">
       <div className="mx-auto flex max-w-7xl flex-wrap items-center gap-x-4 gap-y-2 px-4 py-2 text-xs">
-        <span className="inline-flex items-center gap-2 rounded-xl bg-white px-2.5 py-1 shadow-sm ring-1 ring-pink-200">
+        {/* key: a new node on every change, so the website translator re-translates it instead of showing old text */}
+        <span key={`${t.now}|${t.skipped_hours}`} className="inline-flex items-center gap-2 rounded-xl bg-white px-2.5 py-1 shadow-sm ring-1 ring-pink-200">
           <Icon name="clock" size={15} className="text-pink-600" />
           <span>
             <span className="hi block font-bold text-rose-ink">आज (डेमो): {clock(t.now)}</span>
@@ -70,7 +71,7 @@ export default function TimelineBar() {
           </span>
         </span>
         {o && st ? (
-          <Link to={`/orders/${o.id}`} className="flex min-w-[260px] flex-1 flex-wrap items-center gap-x-3 gap-y-1 rounded-xl bg-white px-3 py-1.5 shadow-sm ring-1 ring-pink-200 hover:ring-pink-400">
+          <Link key={`${o.id}|${o.done}|${o.status}|${o.day}|${countdown}|${o.deadline}`} to={`/orders/${o.id}`} className="flex min-w-[260px] flex-1 flex-wrap items-center gap-x-3 gap-y-1 rounded-xl bg-white px-3 py-1.5 shadow-sm ring-1 ring-pink-200 hover:ring-pink-400">
             <span className="hi font-bold text-rose-ink">{o.qty} {o.product}</span>
             <span className="hi text-mauve">दिन <b className="text-rose-ink">{Math.min(o.day, o.total_days + 30)}</b> / {o.total_days}</span>
             <span className="hi text-mauve">ख़रीदार की तारीख: <b className="text-rose-ink">{hiDate(o.deadline)}</b>

@@ -48,19 +48,10 @@ def propose(s, o, note_key: str = "split_to_leader"):
         members.append({"member_id": m.id, "name": m.name, "daily_capacity": m.daily_capacity,
                         "reliability": m.reliability, "available_days": avail, "willing": _willing(s, o, m)})
     plan = plan_allocation(s, o, members=members, working_days=W, floor=int(st["fairness_floor"]))
+    # The buyer's date is fixed. If it is close, every piece is still given out within it (a few more a day),
+    # never left unassigned and never pushed past the buyer's date.
     trace("plan", "work_split_plan", {"qty": o.qty, "working_days": W},
-          {"feasible": plan["feasible"], "allocated": plan["allocated"], "extra_days": plan["extra_days_needed"]})
-    extra = 0
-    if not plan["feasible"] and plan["extra_days_needed"]:
-        # The buyer's date is too close for the whole order. Never leave pieces unassigned: plan every piece over
-        # the days really needed, and ask the buyer for the extra days once work starts.
-        extra = int(plan["extra_days_needed"])
-        tight = plan
-        plan = plan_allocation(s, o, members=members, working_days=W + extra, floor=int(st["fairness_floor"]))
-        plan = {**plan, "feasible": False, "extra_days_needed": extra, "unallocated": tight["unallocated"]}
-        W = W + extra
-        trace("plan", "work_split_replanned", {"qty": o.qty, "working_days": W},
-              {"allocated": plan["allocated"], "extra_days_to_ask_buyer": extra})
+          {"feasible": plan["feasible"], "allocated": plan["allocated"], "extra_per_day_pieces": plan["overtime"]})
     for a in common.allocations(s, o.id, ("proposed",)):
         s.delete(a)
     s.flush()
@@ -70,7 +61,7 @@ def propose(s, o, note_key: str = "split_to_leader"):
                              status="proposed"))
     s.flush()
     pl = plan_get(o)
-    pl.update({"split": plan, "working_days": W, "needs_extra_days": extra})
+    pl.update({"split": plan, "working_days": W, "needs_extra_days": 0})
     plan_set(o, pl)
     _request_split_approval(s, o, plan["lines"], W, plan, note_key)
 
@@ -84,10 +75,10 @@ def _request_split_approval(s, o, lines, W, plan=None, note_key="split_to_leader
     payload = {"lines": lines, "working_days": W}
     warn = ""
     if plan is not None:
-        payload.update({"feasible": plan["feasible"], "extra_days_needed": plan["extra_days_needed"],
+        payload.update({"feasible": plan["feasible"], "overtime": plan.get("overtime", 0),
                         "unallocated": plan["unallocated"]})
-        if not plan["feasible"] and plan["extra_days_needed"]:
-            warn = render("split_warn", extra=plan["extra_days_needed"])
+        if plan.get("overtime"):
+            warn = render("split_warn", days=W)
     apr = approvals.request(s, order_id=o.id, type="split", payload=payload, approvers=[leader.id],
                             quorum={"leader": True, "members": 0})
     text = (render("split_to_leader", qty=o.qty, product=common.product_word(p), days=W, lines=_lines_text(s, lines),
@@ -172,11 +163,6 @@ def maybe_start_production(s, o) -> bool:
     o.stage, o.substage, o.production_started_at = "in_production", "", clock.now()
     messaging.send(s, common.leader_of(s, g), render("production_started_leader"), order_id=o.id)
     scheduler.schedule(s, "checkin", common.next_time_at_hour(int(st["checkin_hour"])), order_id=o.id)
-    extra = int((o.plan or {}).get("needs_extra_days") or 0)
-    if extra:
-        from .recover import maybe_extension
-
-        maybe_extension(s, o, extra=extra, reason="capacity")
     n = autopilot.schedule_script(s, o.id)
     trace("plan", "production_started", {}, {"checkins_at": f"{st['checkin_hour']}:00 daily", "demo_script_events": n})
     return True

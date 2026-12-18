@@ -46,6 +46,16 @@ def cancel(s: Session, *, order_id: str | None = None, kind: str | None = None, 
     return n
 
 
+def exists(s: Session, *, order_id: str | None = None, kind: str | None = None, match: dict | None = None) -> bool:
+    """A job like this was already scheduled (pending or done, not cancelled)."""
+    q = select(Job).where(Job.status != "cancelled")
+    if order_id:
+        q = q.where(Job.order_id == order_id)
+    if kind:
+        q = q.where(Job.kind == kind)
+    return any(not match or all((j.payload or {}).get(k) == v for k, v in match.items()) for j in s.execute(q).scalars())
+
+
 def pending_jobs(s: Session, limit: int = 100) -> list[Job]:
     return list(s.execute(select(Job).where(Job.status == "pending").order_by(Job.due_at, Job.id).limit(limit)).scalars())
 

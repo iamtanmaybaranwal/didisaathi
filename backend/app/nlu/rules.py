@@ -17,7 +17,9 @@ YES += ["ಹೌದು", "ಸರಿ", "ಆಯ್ತು", "ஆமா", "ஆம்"
 NO += ["ಇಲ್ಲ", "ಬೇಡ", "இல்லை", "வேண்டாம்", "లేదు", "వద్దు", "కాదు", "ഇല്ല", "വേണ്ട", "नाही", "না", "ના", "ਨਹੀਂ",
        "ନା", "ନାହିଁ", "نہیں"]
 SICK = ["तबियत", "तबीयत", "बीमार", "बुखार", "अस्पताल", "hospital", "sick", "bimar", "beemar", "tabiyat",
-        "शादी", "गांव जा", "बाहर जा", "नहीं कर पाऊंगी", "नहीं कर पाउंगी", "छुट्टी", "chutti"]
+        "शादी", "गांव जा", "बाहर जा", "नहीं कर पाऊंगी", "नहीं कर पाउंगी", "नहीं कर पाऊँगी", "नहीं कर सकती",
+        "नहीं आ पाऊंगी", "नहीं आ पाउंगी", "नहीं बना पाऊंगी", "nahi kar paungi", "nahi kar paaungi", "nahi kar sakti",
+        "nahi aa paungi", "छुट्टी", "chutti", "can't work", "cannot work", "not able to work"]
 STATEMENT = ["हिसाब", "hisab", "hisaab", "statement", "कमाई", "कितना पैसा", "मेरा पैसा", "kitna paisa", "kamai", "पैसे कितने"]
 MATERIAL = ["धागा", "कपडा खत्म", "सामान खत्म", "खत्म हो गया", "खत्म हो गई", "dhaga", "khatam", "सुई", "बटन खत्म"]
 STATUS = ["स्टेटस", "status", "कहां तक", "कितना हुआ", "कब तक मिलेगा", "कब मिलेगा", "update", "अपडेट", "kahan tak"]
@@ -48,6 +50,9 @@ def is_no(text_n: str) -> bool:
 
 
 def _days(text_n: str) -> int | None:
+    rng = re.search(r"(\d+)\s*(?:-|से|या|to|ya|/)\s*(\d+)\s*(?:दिन|din|days?)", text_n)
+    if rng:
+        return max(int(rng.group(1)), int(rng.group(2)))
     m = re.search(r"(\S+(?:\s\S+)?)\s+(?:दिन|din|days?)", text_n)
     if m:
         n = first_number(m.group(1))
@@ -55,7 +60,7 @@ def _days(text_n: str) -> int | None:
             return int(n["value"])
     if "हफ्ते" in text_n or "हफ्ता" in text_n or "week" in text_n:
         return 7
-    if "कल" in text_n or "kal" in text_n:
+    if any(w in text_n for w in ("कल", "kal", "आज", "aaj", "today", "tomorrow")):
         return 1
     return None
 

@@ -1,5 +1,6 @@
 from __future__ import annotations
 
+import math
 from datetime import timedelta
 
 from ... import clock
@@ -24,8 +25,8 @@ def _candidates(s, o, exclude: set[str]) -> list[dict]:
         a = common.allocation_for(s, o.id, m.id)
         own_left = max(0, a.qty_assigned - a.qty_done) if a else 0
         spare = alloc_dom.spare_capacity(m.daily_capacity, wd, own_left)
-        if spare > 0:
-            out.append({"member_id": m.id, "spare": spare, "reliability": m.reliability})
+        # everyone available can take a share; those with spare room are asked first
+        out.append({"member_id": m.id, "spare": spare, "reliability": m.reliability, "weight": m.daily_capacity})
     return out
 
 
@@ -34,10 +35,11 @@ def _send_offers(s, o, pool_id: str, pool: dict, lines: list[dict]) -> None:
     src = s.get(Member, pool["from"])
     for l in lines:
         m = s.get(Member, l["member_id"])
-        pool["pending"][m.id] = l["qty"]
-        messaging.ask(s, m, "realloc_offer", render("realloc_ask", name=m.name, other=src.name, qty=l["qty"],
-                                                    amount=fmt_inr(l["qty"] * rate)),
-                      order_id=o.id, ref_id=pool_id, payload={"qty": l["qty"], "pool": pool_id})
+        qty = pool["pending"].get(m.id, 0) + l["qty"]  # a new offer replaces her open one for this pool
+        pool["pending"][m.id] = qty
+        messaging.ask(s, m, "realloc_offer", render("realloc_ask", name=m.name, other=src.name, qty=qty,
+                                                    amount=fmt_inr(qty * rate)),
+                      order_id=o.id, ref_id=pool_id, payload={"qty": qty, "pool": pool_id})
 
 
 def offer_pieces(s, o, from_member: Member, pieces: int, *, reason: str, days: int | None = None) -> dict:
@@ -56,6 +58,31 @@ def offer_pieces(s, o, from_member: Member, pieces: int, *, reason: str, days: i
     if not r["lines"]:
         _pool_finished(s, o, pool_id, pool)
     return {"pool_id": pool_id, **r}
+
+
+def _reoffer(s, o, pool_id: str, pool: dict, member_id: str, qty: int) -> None:
+    """She could not take these pieces: offer them to the others (not her, not anyone already asked)."""
+    pool["declined"].append(member_id)
+    # everyone still available except her shares them (a didi already asked gets a bigger offer)
+    r = reallocate(s, o, pieces=qty, candidates=_candidates(s, o, {pool["from"], *pool["declined"]}))
+    pool["unplaced"] += r["unplaced"]
+    _send_offers(s, o, pool_id, pool, r["lines"])
+
+
+def _withdraw_offers(s, o, m: Member) -> None:
+    """A didi who is away cannot take extra pieces: offers waiting on her go to the others."""
+    pl = plan_get(o)
+    for pool_id, pool in (pl.get("pools") or {}).items():
+        if pool.get("closed") or m.id not in pool.get("pending", {}):
+            continue
+        qty = int(pool["pending"].pop(m.id))
+        for q in asks.open_asks(s, order_id=o.id, kind="realloc_offer", ref_id=pool_id):
+            if q.party_id == m.id:
+                asks.resolve(q, {"closed": "away"})
+        _reoffer(s, o, pool_id, pool, m.id, qty)
+        if not pool["pending"]:
+            _pool_finished(s, o, pool_id, pool)
+    plan_set(o, pl)
 
 
 def _pool_finished(s, o, pool_id: str, pool: dict) -> None:
@@ -79,14 +106,58 @@ def _projection(s, o) -> tuple[int, int, int]:
         left = max(0, a.qty_assigned - a.qty_done)
         remaining += left
         if left and common.is_available(m):
-            rate += min(m.daily_capacity, max(1, a.daily_target))
+            rate += max(1, a.daily_target)
     remaining += sum(int(p.get("unplaced", 0)) for p in ((o.plan or {}).get("pools") or {}).values())
     days_left = common.days_left(o)
     needed = ceil_div(remaining, rate) if rate else (999 if remaining else 0)
     return remaining, days_left, needed
 
 
+def _days_away(m: Member) -> int:
+    if m.unavailable_until is None or m.unavailable_until <= clock.now():
+        return 0
+    return math.ceil((m.unavailable_until - clock.now()).total_seconds() / 86400)
+
+
+def catch_up(s, o) -> dict:
+    """The buyer's date is fixed. When the work is running behind, share it out again so it is finished in time:
+    pieces held by didis who are away go to the others, a didi far behind keeps what she can manage, and
+    everyone's daily target is raised to finish by the date. Never asks the buyer for more time."""
+    g = common.group_of(s, o)
+    st = common.gsettings(g)
+    leader = common.leader_of(s, g)
+    wd = common.working_days_left(o, int(st["buffer_days"]))
+    moved, raised = 0, []
+    for a in common.allocations(s, o.id, ("accepted",)):
+        m = s.get(Member, a.member_id)
+        left = max(0, a.qty_assigned - a.qty_done)
+        if not left:
+            continue
+        back = max(0, wd - _days_away(m))
+        can = min(left, max(1, m.daily_capacity) * 3 // 2 * back)  # up to 1.5x her normal day
+        if left > can:
+            give = left - can
+            a.qty_assigned -= give
+            if a.qty_assigned <= a.qty_done:
+                a.status = "done" if a.qty_done else "declined"
+            offer_pieces(s, o, m, give, reason="catch_up")
+            moved += give
+        left = max(0, a.qty_assigned - a.qty_done)
+        if left and back:
+            need = ceil_div(left, back)
+            if need > a.daily_target:
+                a.daily_target = need
+                raised.append(m)
+                messaging.send(s, m, render("catchup_member", name=m.name, daily=need, left=left), order_id=o.id)
+    if moved or raised:
+        messaging.send(s, leader, render("catchup_leader", moved=moved, n=len(raised), deadline=hi_date(o.deadline)),
+                       order_id=o.id)
+    trace("plan", "catch_up", {"working_days_left": wd}, {"pieces_moved": moved, "targets_raised": len(raised)})
+    return {"moved": moved, "raised": len(raised)}
+
+
 def maybe_extension(s, o, extra: int | None = None, reason: str = "delay") -> bool:
+    """Only when the leader herself asks for more time; the agent never does this on its own."""
     if approvals.pending(s, o.id) and any(a.type == "extension" for a in approvals.pending(s, o.id)):
         return False
     remaining, days_left, needed = _projection(s, o)
@@ -137,18 +208,30 @@ def recover(state):
         from .allocate import release_allocation
 
         m = s.get(Member, e["member_id"])
-        days = max(1, min(int(e.get("days") or 2), 60))
+        days = max(1, min(int(e.get("days") or 1), 60))
         m.unavailable_until = clock.now() + timedelta(days=days)
         a = common.allocation_for(s, o.id, m.id)
         left = max(0, a.qty_assigned - a.qty_done) if a and a.status in ("accepted", "offered") else 0
-        messaging.send(s, m, render("unavailable_ack", name=m.name, qty=left), order_id=o.id)
+        messaging.send(s, m, render("unavailable_ack", name=m.name, days=days), order_id=o.id)
+        _withdraw_offers(s, o, m)
         asks.close_all(s, order_id=o.id, kind="checkin", ref_id=a.id if a else None, why="unavailable")
         add_risk(o, {"type": "unavailable", "member_id": m.id, "detail": f"{days} days: {e.get('reason', '')[:80]}",
                      "since": clock.now().isoformat()})
         if left <= 0:
             return done()
-        release_allocation(s, o, a, "unavailable")
-        offer_pieces(s, o, m, left, reason="unavailable", days=days)
+        # she keeps what she can still make after she is back (at her usual pace); the rest goes to others now
+        wd = common.working_days_left(o, int(st["buffer_days"]))
+        back = max(0, wd - days)
+        keep = min(left, max(1, a.daily_target) * back) if a.status == "accepted" else 0
+        give = left - keep
+        if keep:
+            a.qty_assigned -= give
+            a.daily_target = ceil_div(keep, back)
+            messaging.send(s, m, render("unavailable_keep", name=m.name, keep=keep, daily=a.daily_target), order_id=o.id)
+        else:
+            release_allocation(s, o, a, "unavailable")
+        if give:
+            offer_pieces(s, o, m, give, reason="unavailable", days=days)
         return done()
 
     if t == "reply" and e.get("ask_kind") == "realloc_offer":
@@ -174,12 +257,8 @@ def recover(state):
             messaging.send(s, m, render("realloc_accept_ack", name=m.name, assigned=a.qty_assigned, daily=a.daily_target),
                            order_id=o.id)
         else:
-            pool["declined"].append(m.id)
             messaging.send(s, m, render("realloc_decline_ack", name=m.name), order_id=o.id)
-            exclude = {pool["from"], *pool["declined"], *pool["pending"].keys(), *pool["accepted"].keys()}
-            r = reallocate(s, o, pieces=qty, candidates=_candidates(s, o, exclude))
-            pool["unplaced"] += r["unplaced"]
-            _send_offers(s, o, pool_id, pool, r["lines"])
+            _reoffer(s, o, pool_id, pool, m.id, qty)
         if not pool["pending"]:
             _pool_finished(s, o, pool_id, pool)
         pl["pools"][pool_id] = pool
@@ -188,12 +267,10 @@ def recover(state):
             from .allocate import maybe_start_production
 
             maybe_start_production(s, o)
-            if o.stage == "in_production":
-                maybe_extension(s, o)
         return done()
 
     if t == "enter" and e.get("reason") == "deadline_risk":
-        maybe_extension(s, o, extra=e.get("extra"))
+        catch_up(s, o)
         return done()
 
     if t == "approval":

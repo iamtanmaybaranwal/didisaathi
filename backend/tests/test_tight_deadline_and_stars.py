@@ -20,29 +20,27 @@ def _order(text):
     return bkey, lkey
 
 
-def test_tight_buyer_date_still_assigns_every_piece_and_asks_for_more_days():
+def test_tight_buyer_date_assigns_every_piece_within_the_date_and_never_asks_for_more_days():
     bkey, lkey = _order("500 कपड़े के थैले चाहिए, 3 दिन में")
     with dbs.session_scope() as s:
         o = the_order(s)
+        deadline = o.deadline
         apr = pending_approval(s, o.id, "split")
         assert sum(l["qty"] for l in apr.payload["lines"]) == 500, "no piece is left unassigned"
-        assert apr.payload["extra_days_needed"] > 0
+        assert apr.payload["overtime"] > 0
     say(lkey, "हाँ")
-    scheduler.time_warp(0.05)  # task accepts -> production starts -> extension asked
+    scheduler.time_warp(0.05)  # task accepts -> production starts
     with dbs.session_scope() as s:
         o = the_order(s)
         assert o.stage == "in_production"
         assert sum(a.qty_assigned for a in common.allocations(s, o.id)) == 500
-        ext = pending_approval(s, o.id, "extension")
-        assert ext is not None and ext.payload["reason"] == "capacity"
-        old = o.deadline
-    say(lkey, "हाँ")  # leader agrees to ask the buyer
+        assert s.execute(select(Approval).where(Approval.order_id == o.id, Approval.type == "extension")).first() is None
+        assert open_ask(s, buyer(s).id, "extension_buyer") is None
+    scheduler.time_warp(24 * 3)
     with dbs.session_scope() as s:
-        assert open_ask(s, buyer(s).id, "extension_buyer") is not None
-    say(bkey, "हाँ")
-    with dbs.session_scope() as s:
-        assert the_order(s).deadline > old, "the buyer's new date is saved"
-
+        o = the_order(s)
+        assert o.deadline == deadline, "the buyer's date never moves"
+        assert sum(a.qty_done for a in common.allocations(s, o.id)) == 500, "finished within the buyer's date"
 
 def test_leader_rates_a_photo_from_her_phone_and_the_didi_hears_it():
     bkey, lkey = _order("200 कपड़े के थैले चाहिए, 10 दिन में")

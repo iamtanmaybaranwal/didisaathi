@@ -50,6 +50,10 @@ def apply_progress(s, o, m: Member, qty: int, *, source: str, message_id=None, c
         return done()
     res = record_progress(s, o, a, qty, source, message_id=message_id, operator_id=operator_id)
     m.missed_checkins = 0
+    if res.get("added"):
+        from .. import autopilot
+
+        autopilot.maybe_send_photo(s, o.id, m)
     asks.close_all(s, order_id=o.id, kind="checkin", ref_id=a.id, why="reported")
     if res.get("duplicate"):
         return done()
@@ -101,7 +105,7 @@ def evaluate_risk(s, o):
         left = max(0, a.qty_assigned - a.qty_done)
         remaining += left
         if left and common.is_available(m):
-            rate += min(m.daily_capacity, max(a.daily_target, 1))  # reliability is already in the plan
+            rate += max(a.daily_target, 1)  # the daily target already includes any catch-up
     remaining += _unplaced(o)
     days_left = common.days_left(o)
     days_needed = ceil_div(remaining, int(rate)) if rate >= 1 else (999 if remaining else 0)

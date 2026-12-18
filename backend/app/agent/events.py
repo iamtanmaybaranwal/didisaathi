@@ -98,6 +98,16 @@ def handle_job(s, event: dict) -> None:
         if not text:
             return
         _fake_inbound(s, m, text=text, labels=["AUTOPILOT"], reply_to=a.id)
+    elif kind == "autopilot_photo":
+        m = s.get(Member, payload.get("member_id"))
+        if m is None or not m.active or not m.autopilot or not autopilot.enabled():
+            return
+        src = ASSETS_DIR / "demo" / payload["photo"]
+        dst_dir = settings.media_dir / "uploads"
+        dst_dir.mkdir(parents=True, exist_ok=True)
+        dst = dst_dir / f"auto_{event.get('job_id')}_{payload['photo']}"
+        shutil.copyfile(src, dst)
+        _fake_inbound(s, m, text="", image_url=f"/media/uploads/{dst.name}", labels=["AUTOPILOT"])
     elif kind == "script_event":
         from sqlalchemy import select
 

@@ -3,7 +3,9 @@
 plan():
  1. Working days W = days until deadline - buffer, minimum 1.
  2. Effective capacity e_i = c_i * min(a_i, W) * r_i.
- 3. If sum(e_i) < Q the plan is marked not feasible (extension or smaller qty proposed).
+ 3. If sum(e_i) < Q the plan is marked not feasible. With stretch=True the pieces that do not fit are still
+    given out (in proportion to each member's capacity), so the order finishes by the buyer's date with a
+    little extra work a day instead of asking for more time.
  4. Fairness floor: every willing member first gets min(floor, her cap) pieces.
  5. The rest is split in proportion to e_i (largest remainders get the leftover pieces).
  6. Nobody exceeds her cap c_i * min(a_i, W); overflow goes to members with spare capacity.
@@ -72,7 +74,18 @@ def _water_fill(amount: int, weights: list[Fraction], spare: list[int]) -> tuple
     return adds, amount
 
 
-def plan(qty: int, members: list[MemberCap], W: int, floor: int = 5) -> dict:
+def _stretch(amount: int, lines: list[dict], weights: list[Fraction]) -> int:
+    """Give out pieces that did not fit within normal capacity, in proportion to weights. Returns pieces placed."""
+    idx = [i for i, w in enumerate(weights) if w > 0]
+    if amount <= 0 or not idx:
+        return 0
+    shares = largest_remainder(amount, [weights[i] for i in idx])
+    for i, q in zip(idx, shares):
+        lines[i]["qty"] += q
+    return amount
+
+
+def plan(qty: int, members: list[MemberCap], W: int, floor: int = 5, stretch: bool = False) -> dict:
     if qty < 0:
         raise ValueError("qty must be >= 0")
     W = max(1, int(W))
@@ -109,6 +122,10 @@ def plan(qty: int, members: list[MemberCap], W: int, floor: int = 5) -> dict:
     )
     for l, a in zip(lines, adds):
         l["qty"] += a
+    overtime = 0
+    if stretch and unplaced:
+        overtime = _stretch(unplaced, lines, [Fraction(l["cap"]) for l in lines])
+        unplaced -= overtime
 
     out_lines = []
     for l in lines:
@@ -133,6 +150,7 @@ def plan(qty: int, members: list[MemberCap], W: int, floor: int = 5) -> dict:
         "total_cap": total_cap,
         "max_feasible_qty": int(total_eff),
         "extra_days_needed": 0,
+        "overtime": overtime,
     }
     if not feasible:
         result["extra_days_needed"] = _extra_days(qty, members, W)
@@ -158,18 +176,33 @@ class Candidate:
     member_id: str
     spare: int  # pieces she can still take: c_j * days_left - her own remaining
     reliability: float | str | Fraction = 0.8
+    weight: int | None = None  # for extra work beyond spare: usually her daily capacity
 
 
-def reallocate(pieces: int, candidates: list[Candidate]) -> dict:
-    """Offer `pieces` to members with spare capacity, weighted by spare * reliability."""
+def reallocate(pieces: int, candidates: list[Candidate], stretch: bool = False) -> dict:
+    """Offer `pieces` to members with spare capacity, weighted by spare * reliability.
+
+    With stretch=True, pieces nobody has spare room for are still shared out, in proportion to each
+    candidate's weight (daily capacity), so no piece is left without a didi."""
     if pieces < 0:
         raise ValueError("pieces must be >= 0")
     cands = [c for c in candidates if c.spare > 0]
     weights = [c.spare * _reliability(c.reliability) for c in cands]
     adds, unplaced = _water_fill(pieces, weights, [c.spare for c in cands])
-    lines = [{"member_id": c.member_id, "qty": a} for c, a in zip(cands, adds) if a > 0]
+    got = {c.member_id: a for c, a in zip(cands, adds) if a > 0}
+    extra = 0
+    if stretch and unplaced:
+        pool = [c for c in candidates if (c.weight or 0) > 0]
+        if pool:
+            shares = largest_remainder(unplaced, [Fraction(c.weight) * max(_reliability(c.reliability), Fraction(1, 10))
+                                                  for c in pool])
+            for c, q in zip(pool, shares):
+                if q:
+                    got[c.member_id] = got.get(c.member_id, 0) + q
+            extra, unplaced = unplaced, 0
+    lines = [{"member_id": mid, "qty": q} for mid, q in got.items()]
     lines.sort(key=lambda l: -l["qty"])
-    return {"pieces": pieces, "lines": lines, "placed": pieces - unplaced, "unplaced": unplaced}
+    return {"pieces": pieces, "lines": lines, "placed": pieces - unplaced, "unplaced": unplaced, "overtime": extra}
 
 
 def spare_capacity(daily_capacity: int, days_left: int, own_remaining: int) -> int:

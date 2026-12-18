@@ -54,16 +54,18 @@ def compute_price(s: Session, o: Order, price_override_paise: int | None = None)
 
 
 @tool("plan_allocation")
-def plan_allocation(s: Session, o: Order, members: list[dict], working_days: int, floor: int) -> dict:
+def plan_allocation(s: Session, o: Order, members: list[dict], working_days: int, floor: int,
+                    stretch: bool = True) -> dict:
     caps = [alloc_dom.MemberCap(m["member_id"], m["daily_capacity"], str(m["reliability"]), m.get("available_days"),
                                 m.get("willing", True)) for m in members]
-    return alloc_dom.plan(o.qty or 0, caps, working_days, floor)
+    return alloc_dom.plan(o.qty or 0, caps, working_days, floor, stretch=stretch)
 
 
 @tool("reallocate")
-def reallocate(s: Session, o: Order, pieces: int, candidates: list[dict]) -> dict:
-    return alloc_dom.reallocate(pieces, [alloc_dom.Candidate(c["member_id"], c["spare"], str(c["reliability"]))
-                                         for c in candidates])
+def reallocate(s: Session, o: Order, pieces: int, candidates: list[dict], stretch: bool = True) -> dict:
+    return alloc_dom.reallocate(pieces, [alloc_dom.Candidate(c["member_id"], c["spare"], str(c["reliability"]),
+                                                             c.get("weight"))
+                                         for c in candidates], stretch=stretch)
 
 
 @tool("record_progress")
