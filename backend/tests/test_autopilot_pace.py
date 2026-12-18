@@ -18,5 +18,5 @@ def test_auto_replies_are_spaced_out():
                                                                    Job.status == "pending")).scalars())
     assert len(due) == 12
     gaps = [(b - a).total_seconds() for a, b in zip(due, due[1:])]
-    assert all(1.5 <= g <= 2.5 for g in gaps), gaps
-    assert 20 <= (due[-1] - due[0]).total_seconds() <= 25
+    assert all(0.8 <= g <= 1.5 for g in gaps), gaps
+    assert 9 <= (due[-1] - due[0]).total_seconds() <= 13

@@ -25,7 +25,16 @@ MATERIAL = ["धागा", "कपडा खत्म", "सामान खत
 STATUS = ["स्टेटस", "status", "कहां तक", "कितना हुआ", "कब तक मिलेगा", "कब मिलेगा", "update", "अपडेट", "kahan tak"]
 PROGRESS_WORDS = ["बने", "बना", "बनाए", "बनाये", "बन गए", "बन गये", "हो गए", "हो गये", "तैयार", "पीस", "थैले", "bane",
                   "banaye", "ban gaye", "ready", "done", "pieces", "pcs"]
-ORDER_WORDS = ["चाहिए", "चाहिये", "ऑर्डर", "आर्डर", "order", "chahiye", "मंगाना", "भेजिए", "बनवाना"]
+ORDER_WORDS = ["चाहिए", "चाहिये", "ऑर्डर", "आर्डर", "order", "chahiye", "मंगाना", "भेजिए", "बनवाना", "need", "want",
+               "require", "send me", "supply", "chaiye", "chahie", "mangwana", "banwana"]
+# a quantity together with a product or a time is clearly an order, in any of these words
+ORDER_SHAPE = ["थैल", "झोल", "पीस", "bag", "piece", "pcs", "jhol", "thail", "दिन", "din", "day", "week", "हफ्त",
+               "तारीख", "tarikh", "date", "by"]
+
+
+def _shape(text_n: str) -> bool:
+    """A word starting like a product or a time ('bags', 'days', 'दिन')."""
+    return any(re.search(r"(?:^|\s)" + re.escape(normalize(w)), text_n) for w in ORDER_SHAPE)
 PRICE_WORDS = ["₹", "रुपये", "रुपए", "rs", "rupees", "rupaye", "दाम", "रेट", "rate", "price", "कम कर", "कम करो", "में दो"]
 EDIT_RE = re.compile(r"(\S+)\s+(?:दीदी\s+)?को\s+(\S+(?:\s+\S+)?)\s+(कम|ज्यादा|अधिक|और)")
 
@@ -129,7 +138,9 @@ def classify(text: str, *, role: str = "member", context: str | None = None) -> 
             if not is_yes(t):
                 return result("counter_offer", 0.8, price_rupees=num["value"])
         if (_has(t, ORDER_WORDS) or context == "order_details") and nums:
-            return result("place_order", 0.75 if context != "order_details" else 0.8)
+            return result("place_order", 0.85 if _shape(t) else 0.75 if context != "order_details" else 0.8)
+        if nums and context is None and _shape(t):
+            return result("place_order", 0.8)
         if _has(t, ["मिल गया", "मिल गए", "received", "delivered", "पहुंच गया"]):
             return result("confirm_delivery", 0.8)
 

@@ -35,7 +35,7 @@ def parse(text: str, *, role: str, context: str | None = None, pending_question:
             [f"role: {role}\nallowed intents: {allowed}\npending question kind: {context or 'none'}\n"
              f"pending question text: {pending_question or 'none'}\nmessage: {text}"],
             fast=True,
-            timeout=12,
+            timeout=7,
         )
         intent = out.get("intent")
         if intent not in allowed:

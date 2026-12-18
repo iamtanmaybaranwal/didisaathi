@@ -24,7 +24,7 @@ def _headers() -> dict:
     return {"Authorization": f"Bearer {settings.whatsapp_token}"}
 
 
-AUTH_PAUSE_SECONDS = 600
+AUTH_PAUSE_SECONDS = 6 * 3600  # a bad token never fixes itself: it needs a new token and a restart
 _auth_failed_until = 0.0
 _auth_error = ""
 
@@ -56,6 +56,22 @@ def _check(r: httpx.Response, what: str) -> None:
         log.warning("%s auth failed (%s); WhatsApp paused for %ss", what, r.status_code, AUTH_PAUSE_SECONDS)
         raise AuthError(f"{what} {r.status_code}: token expired or invalid")
     raise ChannelError(f"{what} {r.status_code}: {r.text[:300]}")
+
+
+def check_token() -> bool:
+    """At startup: if the token is expired, pause WhatsApp now so no message waits on a failing call."""
+    if not settings.whatsapp_enabled:
+        return False
+    try:
+        r = httpx.get(f"{_base()}/{settings.whatsapp_phone_number_id}", headers=_headers(),
+                      params={"fields": "id"}, timeout=8)
+        _check(r, "whatsapp token check")
+        return True
+    except AuthError:
+        return False
+    except Exception as e:  # noqa: BLE001  (network trouble: try again when a message is sent)
+        log.info("whatsapp token check skipped: %s", e)
+        return True
 
 
 def _post_message(body: dict) -> str:

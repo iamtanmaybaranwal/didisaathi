@@ -46,6 +46,9 @@ async def lifespan(app: FastAPI):
     events.start()
     scheduler.start()
     threading.Thread(target=_poller, name="didi-payments", daemon=True).start()
+    from .channels import whatsapp as _wa
+
+    threading.Thread(target=_wa.check_token, name="didi-wa-check", daemon=True).start()
     log.info("Didi Saathi ready · demo_mode=%s · gemini=%s · sarvam=%s · whatsapp=%s · razorpay=%s",
              settings.demo_mode, settings.gemini_enabled, settings.sarvam_enabled, settings.whatsapp_enabled,
              settings.razorpay_enabled)
