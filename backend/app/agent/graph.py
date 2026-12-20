@@ -49,7 +49,7 @@ UI_NODE = {
 }
 TYPE_NODE = {
     "start": "intake", "progress": "track", "material": "track", "unavailable": "recover", "qc_photo": "qc",
-    "payment_paid": "collect_payment", "edit_split": "allocate",
+    "payment_paid": "collect_payment", "edit_split": "allocate", "buyer_says": "quote", "leader_price": "quote",
 }
 
 

@@ -35,6 +35,13 @@ ORDER_SHAPE = ["थैल", "झोल", "पीस", "bag", "piece", "pcs", "jh
 def _shape(text_n: str) -> bool:
     """A word starting like a product or a time ('bags', 'days', 'दिन')."""
     return any(re.search(r"(?:^|\s)" + re.escape(normalize(w)), text_n) for w in ORDER_SHAPE)
+LEADER_PRICE_WORDS = ["₹", "रुपये", "रुपए", "रुपया", "rs", "rupee", "rupees", "rupaye", "rupay", "दाम", "रेट", "rate",
+                      "price", "प्रति पीस", "per piece"]
+CANCEL_WORDS = ["cancel", "रद्द", "कैंसल", "नहीं चाहिए", "नही चाहिए", "nahi chahiye", "nahin chahiye", "रहने दो",
+                "rehne do", "rahne do", "don't want", "dont want", "not interested", "order band", "ऑर्डर बंद"]
+HAGGLE_WORDS = ["महंगा", "मंहगा", "महँगा", "mehenga", "mehnga", "mahanga", "expensive", "costly", "too high", "very high",
+                "so high", "high", "ज़्यादा है", "ज्यादा है", "zyada hai", "jyada hai", "kam karo", "कम करो", "कम कीजिए",
+                "kam kijiye", "discount", "कम हो", "kam ho", "bargain", "मोलभाव", "less"]
 PRICE_WORDS = ["₹", "रुपये", "रुपए", "rs", "rupees", "rupaye", "दाम", "रेट", "rate", "price", "कम कर", "कम करो", "में दो"]
 EDIT_RE = re.compile(r"(\S+)\s+(?:दीदी\s+)?को\s+(\S+(?:\s+\S+)?)\s+(कम|ज्यादा|अधिक|और)")
 
@@ -112,6 +119,11 @@ def classify(text: str, *, role: str = "member", context: str | None = None) -> 
             if n:
                 delta = int(n["value"]) * (-1 if m.group(3) == "कम" else 1)
                 return result("edit_split", 0.85, member_name=m.group(1), delta=delta)
+        if num is not None and _has(t, LEADER_PRICE_WORDS) and 1 <= num["value"] < 100000:
+            return result("set_price", 0.85, price_rupees=num["value"])
+
+    if role == "buyer" and _has(t, CANCEL_WORDS):
+        return result("cancel_order", 0.85, reason=text.strip()[:200])
 
     if _has(t, STATUS) and context not in ("checkin", "capacity"):
         return result("ask_status", 0.8)
@@ -137,6 +149,10 @@ def classify(text: str, *, role: str = "member", context: str | None = None) -> 
         if context in ("buyer_quote",) and num is not None and (_has(t, PRICE_WORDS) or num["value"] < 1000):
             if not is_yes(t):
                 return result("counter_offer", 0.8, price_rupees=num["value"])
+        if context in ("buyer_quote",) and num is None and _has(t, HAGGLE_WORDS):
+            return result("reject", 0.85, reason=text.strip()[:200])
+        if context is None and num is not None and _has(t, LEADER_PRICE_WORDS) and not _shape(t):
+            return result("counter_offer", 0.8, price_rupees=num["value"])
         if (_has(t, ORDER_WORDS) or context == "order_details") and nums:
             return result("place_order", 0.85 if _shape(t) else 0.75 if context != "order_details" else 0.8)
         if nums and context is None and _shape(t):

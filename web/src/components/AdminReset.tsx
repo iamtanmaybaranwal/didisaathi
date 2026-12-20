@@ -1,5 +1,5 @@
 import { useState } from "react";
-import { post } from "../lib/api";
+import { getActor, post, setActor } from "../lib/api";
 import Icon from "./Icon";
 
 // Admin-only "start fresh": wipes all chats, orders and approvals after the admin password is checked by the server.
@@ -24,6 +24,8 @@ export default function AdminReset({ onDone, toast, className = "" }: {
     setErr(null);
     try {
       await post("/api/admin/reset", undefined, { "X-Admin-Password": pw });
+      // people and operators get new ids: an old operator/member view would no longer be valid
+      if (/^(operator|member|buyer):/.test(getActor())) setActor("leader");
       close();
       toast("सब साफ़ · everything cleared, start a new order from the buyer phone");
       onDone?.();

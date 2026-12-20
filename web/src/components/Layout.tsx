@@ -1,4 +1,4 @@
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import { NavLink, Outlet } from "react-router-dom";
 import { getActor, post, setActor } from "../lib/api";
 import { useLive } from "../lib/live";
@@ -77,6 +77,11 @@ export default function Layout() {
     setA(a);
     window.location.reload();
   };
+  // After "Start fresh" the operators get new ids: a remembered old one would block pages, so fall back to the leader
+  useEffect(() => {
+    if (ops && actor.startsWith("operator:") && !ops.some((o) => `operator:${o.id}` === actor)) change("leader");
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [ops, actor]);
   return (
     <TourProvider>
     <div className="min-h-screen">

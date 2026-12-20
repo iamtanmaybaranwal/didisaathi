@@ -27,7 +27,7 @@ FITS = {
     "qc_decision": {"approve", "reject", "rate"},
     "rate_member": {"rate", "approve"},
     "dispatch_confirm": {"approve", "reject"},
-    "buyer_quote": {"accept_quote", "counter_offer", "reject", "approve"},
+    "buyer_quote": {"accept_quote", "counter_offer", "reject", "approve", "cancel_order"},
     "extension_buyer": {"approve", "reject", "accept_quote"},
     "order_details": {"place_order", "other", "approve"},
     "consent": {"approve", "reject"},
@@ -272,6 +272,12 @@ def route(s: Session, m: Message, party, role: str, parsed: dict, ask: Ask | Non
         return
 
     if role == "leader":
+        if intent == "set_price" and ents.get("price_rupees"):
+            o = _live_order(s, member.group_id, stages=("quoting",))
+            if o:
+                m.order_id = o.id
+                graph.run(o.id, {"type": "leader_price", "price_paise": int(round(float(ents["price_rupees"]) * 100))})
+                return
         if intent == "ask_status":
             messaging.send(s, member, leader_status(s, member))
             return
@@ -281,6 +287,15 @@ def route(s: Session, m: Message, party, role: str, parsed: dict, ask: Ask | Non
                 graph.run(o.id, {"type": "edit_split", "member_name": ents.get("member_name", ""),
                                  "delta": ents.get("delta", 0)})
                 return
+        o = _live_order(s, member.group_id)
+        if text and o is not None and intent in ("other", "set_price", "approve", "reject"):
+            # the leader talks to the buyer through the agent (her words, passed on as they are)
+            b = s.get(Buyer, o.buyer_id)
+            m.order_id = o.id
+            messaging.send(s, b, render("relay_to_buyer", text=text[:400]), order_id=o.id)
+            messaging.send(s, member, render("relay_sent"), order_id=o.id, buttons=messaging.buttons_for(member, ask))
+            trace("message", "relay leader → buyer", {"text": text[:200]}, {}, order_id=o.id)
+            return
         messaging.send(s, member, render("not_understood"), buttons=messaging.buttons_for(member, ask))
         return
 
@@ -320,6 +335,15 @@ def _forward(s: Session, member: Member, text: str) -> None:
     if leader.id != member.id:
         messaging.send(s, leader, render("forward_to_leader", name=member.name, text=text[:300]))
     messaging.send(s, member, render("forwarded_ack"))
+
+
+def _live_order(s: Session, group_id: str, stages: tuple[str, ...] | None = None) -> Order | None:
+    """The group's most recent order that is still going (optionally only in these stages)."""
+    q = select(Order).where(Order.group_id == group_id, Order.stage.notin_(("closed", "cancelled", "intake")),
+                            Order.is_demo_history.is_(False), Order.buyer_id.is_not(None))
+    if stages:
+        q = q.where(Order.stage.in_(stages))
+    return s.execute(q.order_by(Order.created_at.desc())).scalars().first()
 
 
 def _latest_order_with_member(s: Session, member_id: str) -> Order | None:
@@ -383,6 +407,20 @@ def route_buyer(s: Session, m: Message, b: Buyer, parsed: dict, ask: Ask | None,
         return
     if active is None:
         messaging.send(s, b, render("welcome_buyer", group=g.name))
+        return
+    if active.stage == "quoting" and intent in ("counter_offer", "reject", "accept_quote", "approve", "cancel_order"):
+        # a price answer typed without tapping the question: still part of the bargaining
+        m.order_id = active.id
+        graph.run(active.id, {"type": "buyer_says", "intent": intent, "entities": parsed.get("entities", {}),
+                              "source": parsed.get("source", "text")})
+        return
+    if text and intent in ("other", "reject", "counter_offer", "cancel_order"):
+        # the buyer talks to the leader through the agent
+        leader = common.leader_of(s, g)
+        m.order_id = active.id
+        messaging.send(s, leader, render("relay_to_leader", buyer=b.name, text=text[:400]), order_id=active.id)
+        messaging.send(s, b, render("relay_sent"), order_id=active.id)
+        trace("message", "relay buyer → leader", {"text": text[:200]}, {}, order_id=active.id)
         return
     messaging.send(s, b, render("not_understood"), order_id=active.id, buttons=messaging.buttons_for(b, ask))
 

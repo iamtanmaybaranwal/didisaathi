@@ -11,8 +11,9 @@ log = logging.getLogger("didi.nlu")
 CONFIDENT = 0.75
 
 MEMBER_INTENTS = ["accept_task", "decline_task", "report_progress", "report_capacity", "unavailable", "material_issue",
-                  "ask_statement", "approve", "reject", "ask_status", "edit_split", "other"]
-BUYER_INTENTS = ["place_order", "accept_quote", "counter_offer", "ask_status", "confirm_delivery", "approve", "reject",
+                  "ask_statement", "approve", "reject", "ask_status", "edit_split", "set_price", "other"]
+BUYER_INTENTS = ["place_order", "accept_quote", "counter_offer", "cancel_order", "ask_status", "confirm_delivery",
+                 "approve", "reject",
                  "other"]
 
 SYSTEM = """You are the intent parser for Didi Saathi, a Hindi voice assistant for a women's self-help group.
@@ -21,6 +22,9 @@ Return JSON only: {"intent": <one of the allowed intents>, "entities": {...}, "c
 Entities you may fill: qty (int pieces), days (int), reason (str), item (str), price_rupees (number),
 member_name (str), delta (int, negative means fewer).
 Use the pending question to interpret short answers like "हाँ", "नहीं" or a bare number.
+set_price: the group leader names a price per piece for the buyer (fill price_rupees).
+counter_offer: the buyer names the price per piece she wants (fill price_rupees).
+reject from a buyer about a price means "too costly"; cancel_order only if she clearly no longer wants the order.
 Never invent numbers that were not said. If unsure, use "other" with low confidence."""
 
 

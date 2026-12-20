@@ -110,7 +110,7 @@ def send(s: Session, party: Member | Buyer, text: str, *, order_id: str | None =
     if lang != i18n.DEFAULT:
         text, ok = i18n.translate(text, lang)
         if ok:
-            btns = [{**b, "title": i18n.translate(b["title"], lang)[0]} for b in btns]
+            btns = [{**b, "title": i18n.translate(b["title"], lang)[0].strip().rstrip(".।")} for b in btns]
         else:
             lbls.append("अनुवाद नहीं हो पाया · Hindi")
     if channel == "ivr":
