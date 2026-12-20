@@ -20,6 +20,17 @@ def _abs(url: str | None) -> str:
     return url if url.startswith("http") else settings.public_base_url.rstrip("/") + url
 
 
+def _pay_link(b, payment_id: str, link_url: str | None) -> str:
+    """The buyer's pay link. On the simulator: the app's own TEST MODE page, paid with one tap. On real WhatsApp:
+    the Razorpay TEST link (or the same page when Razorpay is not set up)."""
+    from ...channels import whatsapp
+
+    on_whatsapp = (b.channel == "whatsapp") and whatsapp.enabled() and bool(b.phone)
+    if on_whatsapp and link_url:
+        return link_url
+    return f"{settings.public_base_url.rstrip('/')}/pay/{payment_id}"
+
+
 def collect_payment(state):
     s, o, e = S(), ORDER(state), EV(state)
     t = e.get("type")
@@ -30,7 +41,8 @@ def collect_payment(state):
         amount = o.accepted_total * (o.quoted_price_paise or 0)
         link = create_payment_link(s, o, amount_paise=amount)
         messaging.send(s, b, render("invoice_to_buyer", group=g.name, qty=o.accepted_total, product=common.product_word(p),
-                                    amount=fmt_inr(amount), invoice=_abs(o.invoice_url), link=link["url"]),
+                                    amount=fmt_inr(amount), invoice=_abs(o.invoice_url),
+                                    link=_pay_link(b, link["payment_id"], link["url"])),
                        order_id=o.id, labels=["TEST MODE"], voice=False)
         messaging.send(s, leader, render("dispatched_leader", amount=fmt_inr(amount)), order_id=o.id)
         o.stage, o.substage = "awaiting_payment", ""
@@ -43,7 +55,8 @@ def collect_payment(state):
         pay = s.get(Payment, (e.get("payload") or {}).get("payment_id"))
         if pay is None or pay.status == "paid" or o.paid_at:
             return done()
-        messaging.send(s, b, render("payment_reminder_buyer", amount=fmt_inr(pay.amount_paise), link=pay.link_url),
+        messaging.send(s, b, render("payment_reminder_buyer", amount=fmt_inr(pay.amount_paise),
+                                    link=_pay_link(b, pay.id, pay.link_url)),
                        order_id=o.id, labels=["TEST MODE"], voice=False)
         if int((e.get("payload") or {}).get("n", 0)) >= 7:
             messaging.send(s, leader, render("payment_escalate_leader", amount=fmt_inr(pay.amount_paise)), order_id=o.id)

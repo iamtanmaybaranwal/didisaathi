@@ -12,6 +12,32 @@ import { makeRecognizer, playMessage } from "../lib/voice";
 type Phone = any;
 type Msg = any;
 
+// Links in a message (bill PDF, payment link) become buttons that open in a new tab.
+const LINK_RE = /(https?:\/\/[^\s]+|\/(?:media|pay)\/[^\s]+)/g;
+function linkLabel(url: string): string {
+  if (url.includes("/invoices/")) return "बिल खोलें · Open bill";
+  if (url.includes("rzp.io") || url.includes("razorpay") || url.includes("/pay/")) return "भुगतान करें · Pay";
+  if (url.includes("/media/")) return "फ़ाइल खोलें · Open file";
+  return url.replace(/^https?:\/\//, "").slice(0, 40);
+}
+function MessageText({ text }: { text: string }) {
+  const parts = text.split(LINK_RE);
+  return (
+    <>
+      {parts.map((p, i) =>
+        i % 2 === 1 ? (
+          <a key={i} href={p.replace(/[).,।]+$/, "")} target="_blank" rel="noreferrer"
+            className="mx-0.5 inline-flex items-center rounded-full bg-pink-100 px-2 py-0.5 text-xs font-bold text-pink-700 underline-offset-2 hover:bg-pink-200 hover:underline">
+            {linkLabel(p)}
+          </a>
+        ) : (
+          <span key={i}>{p}</span>
+        ),
+      )}
+    </>
+  );
+}
+
 function Bubble({ m, onButton }: { m: Msg; onButton: (id: string, title: string) => void }) {
   const out = m.direction === "out"; // from the agent to this phone
   return (
@@ -19,7 +45,7 @@ function Bubble({ m, onButton }: { m: Msg; onButton: (id: string, title: string)
       <div className={`max-w-[86%] rounded-2xl px-3 py-2 text-[13px] leading-snug shadow-sm ${out ? "rounded-tl-sm bg-white text-rose-ink" : "rounded-tr-sm bg-pink-600 text-white"}`}>
         {m.image_url ? <img src={m.image_url} alt="photo" className="mb-1 max-h-32 rounded-lg" /> : null}
         {m.audio_url && !out ? <p className="flex items-center gap-1 text-[11px] opacity-80"><Icon name="mic" size={12} /> voice note</p> : null}
-        <p className="hi whitespace-pre-wrap break-words">{m.transcript || m.text || (m.image_url ? "" : "…")}</p>
+        <p className="hi whitespace-pre-wrap break-words">{m.transcript ? m.transcript : m.text ? <MessageText text={m.text} /> : (m.image_url ? "" : "…")}</p>
         <div className={`mt-1 flex flex-wrap items-center gap-1 text-[10px] ${out ? "text-mauve" : "text-pink-100"}`}>
           {out ? (
             <button className="inline-flex items-center gap-1 rounded-full bg-pink-50 px-1.5 py-0.5 font-semibold text-pink-700 hover:bg-pink-100" onClick={() => playMessage(m)} title="Play voice"><Icon name="play" size={10} /> सुनें</button>

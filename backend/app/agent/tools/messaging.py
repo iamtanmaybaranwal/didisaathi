@@ -65,6 +65,12 @@ def _public_link(url: str | None) -> str | None:
     return f"{base}{url}" if base.startswith("https://") and url.startswith("/") else None
 
 
+def _local_links(text: str) -> str:
+    """On the simulator, links to this app open on whatever address the page is on (ngrok may be off)."""
+    base = settings.public_base_url.rstrip("/")
+    return text.replace(base + "/", "/") if base and text else text
+
+
 def _send_whatsapp(m: Message, party: Member | Buyer, voice: bool) -> None:
     audio_file = None
     if voice and tts.enabled():
@@ -130,6 +136,8 @@ def send(s: Session, party: Member | Buyer, text: str, *, order_id: str | None =
             m.status = "fallback"
             m.labels = [*m.labels, "FALLBACK: WhatsApp → simulator"]
             trace("fallback", "whatsapp_to_simulator", {"to": party.name}, {"error": str(e)[:200]}, status="fallback")
+    if m.channel != "whatsapp":
+        m.text = _local_links(m.text)
     payload = message_dict(m)
     key = party_key(party)
     if m.channel == "ivr":

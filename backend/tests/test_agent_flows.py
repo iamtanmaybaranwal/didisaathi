@@ -110,6 +110,8 @@ def test_full_lifecycle_with_recovery_qc_and_quorum_payout():
         pay = s.execute(select(Payment).where(Payment.order_id == o.id)).scalars().one()
         assert pay.amount_paise == 3_700_000 and pay.simulated
         pid = pay.id
+        bill = [m for m in outbox(s, buyer(s).id) if "भुगतान लिंक" in m.text][-1].text
+        assert f"/pay/{pid}" in bill and "ngrok" not in bill, "one-tap pay page, a link that opens here"
     assert events.dispatch({"type": "payment_paid", "order_id": order_id, "payment_id": pid})["ok"]
 
     with dbs.session_scope() as s:
